@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liam’s Gingerbread House Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby, festive but calm, written for a first-time builder
+   IDEA a paper pattern envelope for a gingerbread house: pieces, cut lines, a baking kit
+   PICTURE the live 3D house on a snowy board under a night sky, changing as options are picked
+   COLOUR white or chocolate-night ground, gingerbread brown, royal-icing white, candy red accent, night-blue stage
+   TYPE Fredoka display + Nunito Sans text
+   LAYOUT laptop: options column left, sticky 3D stage right; phone: title, slim sticky stage, options; then sheets and kit bands */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a120d);--ink:light-dark(#2a1a10,#f6ece2);--mut:light-dark(#6b5444,#c4ae9c);--pan:light-dark(#f8f1e9,#251912);--line:light-dark(#e3d2c0,#433024);--gin:light-dark(#a35d28,#d89255);--red:light-dark(#c4102c,#ff6b7c);--on:light-dark(#ffffff,#1a120d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.btn{min-height:44px;padding:9px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--gin)}.btn:focus-visible,.card:focus-visible,.seg button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding-block:18px 14px;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,44px);color:var(--gin)}
+.top p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#toast{min-height:1.5em;font-size:14px;color:var(--mut);margin-top:4px;text-align:right}
+</style>
+<header class="band top"><div class="wrap">
+  <div><h1>Liam’s gingerbread house designer</h1><p>Lovingly built by Liam, who has never once eaten the roof before the walls were dry. Pick a shape, poke at it in 3D, print the templates, then bake, build and try not to snack on the scenery.</p></div>
+  <div><div class="acts"><button class="btn pri" id="pdfAll" type="button">Download PDF kit</button><button class="btn" id="pdfTpl" type="button">Templates only</button><button class="btn" id="reset" type="button">Start over</button></div><div id="toast" role="status"></div></div>
+</div></header>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;padding-top:24px;align-items:start}
+.stagecol{position:sticky;top:12px;grid-column:2;grid-row:1}
+.opts{grid-column:1;grid-row:1}
+.stage{position:relative;height:min(62vh,600px);min-height:320px;border-radius:18px;overflow:hidden;background:radial-gradient(1.5px 1.5px at 12% 18%,#fff8 50%,transparent),radial-gradient(1px 1px at 32% 9%,#fff9 50%,transparent),radial-gradient(1.5px 1.5px at 58% 22%,#fff7 50%,transparent),radial-gradient(1px 1px at 76% 12%,#fffa 50%,transparent),radial-gradient(1px 1px at 88% 30%,#fff8 50%,transparent),linear-gradient(#0f1c38,#2b4272 70%,#4a6396);transition:filter .4s}
+.stage.night{filter:brightness(.78)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.vbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vbar button,.vbar label{min-height:36px;padding:6px 11px;border-radius:10px;border:0;background:#ffffffe6;color:#2a1a10;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px}
+.vbar button[aria-pressed=true]{background:#c4102c;color:#fff}
+.vbar input[type=range]{width:90px;accent-color:#c4102c}
+.hint{position:absolute;top:10px;left:12px;color:#ffffffcc;font-size:13px;pointer-events:none}
+#nogl{position:absolute;inset:0;display:none;place-items:center;color:#fff;padding:24px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--pan);border-radius:12px;padding:9px 12px}
+.stat b{display:block;font-family:Fredoka,sans-serif;font-size:22px;font-weight:600;line-height:1.15;white-space:nowrap}
+.stat span{font-size:13px;color:var(--mut)}
+#warn{margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+#warn li{padding:7px 10px;border-left:3px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg));margin-top:6px;border-radius:0 8px 8px 0}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.stagecol{grid-column:1;top:0;z-index:5;background:var(--bg);padding-block:8px;margin-inline:calc(-1*max(4vw,16px));padding-inline:max(4vw,16px)}.opts{grid-column:1;grid-row:2}.stage{height:38vh;min-height:230px}.stats{display:none}.vbar{flex-wrap:nowrap;overflow-x:auto;left:6px;right:6px;bottom:6px;scrollbar-width:none}.vbar button,.vbar label{flex:none;min-height:34px;padding:5px 9px;font-size:13px}.hint{display:none}}
+</style>
+<style>
+.sec{border-top:1px solid var(--line);padding:18px 0 20px}
+.sec:first-child{border-top:0;padding-top:0}
+.sec h2{font-size:24px;margin-bottom:12px}
+.q{margin:14px 0 6px;font-weight:700;font-size:15px}
+.q small{font-weight:400;color:var(--mut)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.card{min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 6px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;font-weight:700;color:var(--ink)}
+.card svg{width:52px;height:38px;color:var(--gin)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red);background:color-mix(in srgb,var(--red) 6%,var(--bg))}
+.seg{display:inline-flex;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-width:44px;min-height:40px;border:0;background:var(--bg);cursor:pointer;font-weight:700;padding:0 12px}
+.seg button+button{border-left:1.5px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.sl{margin:10px 0}
+.sl .lab{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:700}
+.sl output{font-weight:800;color:var(--gin);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sl .lim{font-size:12px;color:var(--red);font-weight:700;min-height:1.2em}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--gin) 0 var(--v,50%),var(--line) var(--v,50%) var(--l,100%),transparent var(--l,100%)),repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 55%,transparent) 0 3px,transparent 3px 7px)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(to right,var(--gin) 0 var(--v,50%),var(--line) var(--v,50%) var(--l,100%),transparent var(--l,100%)),repeating-linear-gradient(45deg,color-mix(in srgb,var(--red) 55%,transparent) 0 3px,transparent 3px 7px)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--on);border:3px solid var(--gin);margin-top:-8px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--on);border:3px solid var(--gin)}
+.tg{display:flex;gap:12px;align-items:flex-start;padding:9px 0;cursor:pointer}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px #0004}
+.tg input:checked{background:var(--red)}.tg input:checked::after{transform:translateX(18px)}
+.tg span{font-weight:700;font-size:15px;line-height:1.3}.tg small{display:block;font-weight:400;color:var(--mut);font-size:13px}
+.txt{width:100%;min-height:44px;font:16px "Nunito Sans",sans-serif;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.sw{display:flex;gap:2px;height:16px;width:56px;border-radius:5px;overflow:hidden}.sw i{flex:1}
+.pre{display:flex;gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}
+</style>
+<main class="band work wrap" style="padding-top:22px">
+  <div class="stagecol">
+    <div class="stage" id="stage">
+      <div class="hint">Drag to turn · scroll or pinch to zoom</div>
+      <div id="nogl">The 3D preview needs WebGL, which this browser has switched off. Templates and the kit below still work.</div>
+      <div class="vbar">
+        <button type="button" data-view="iso">3/4</button><button type="button" data-view="front">Front</button><button type="button" data-view="side">Side</button><button type="button" data-view="top">Top</button>
+        <button type="button" id="spin" aria-pressed="false">Spin</button><button type="button" id="lights" aria-pressed="false">Lights on</button>
+        <label>Pull apart <input type="range" id="explode" min="0" max="1" step="0.05" value="0" style="--v:0%" aria-label="Pull pieces apart"></label>
+      </div>
+    </div>
+    <ul id="warn"></ul>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="opts" id="opts"></div>
+</main>
+
+<style>
+.sheets{background:var(--pan)}
+.sheets .head{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-between;align-items:end;margin-bottom:20px}
+.sheets h2,.kit h2{font-size:clamp(28px,3.4vw,40px)}
+.sheets p{margin:6px 0 0;color:var(--mut);max-width:68ch}
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+.pg figure{margin:0}
+.pg svg{width:100%;height:auto;display:block;background:#fff;border-radius:4px;box-shadow:0 1px 2px #0002,0 6px 18px -8px #5a301455}
+.pg figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+</style>
+<section class="band sheets"><div class="wrap">
+  <div class="head"><div><h2>A4 cutting templates</h2><p>Print at 100% (choose “Actual size”, never “Fit to page”, unless you’re building for mice). Check the 5 cm bar at the foot of each page with an actual ruler, not your thumb. Cut along the solid lines; shaded areas are cut-outs. Each template is drawn once and labelled with how many to cut.</p></div><button class="btn pri" type="button" id="pdfTpl2">Download templates</button></div>
+  <div id="pages"></div>
+</div></section>
+
+<style>
+.kitgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;margin-top:20px}
+.panel{background:var(--pan);border-radius:16px;padding:18px 20px}
+.panel h3{font-size:22px;margin-bottom:4px;color:var(--gin)}
+.panel .sub{color:var(--mut);font-size:14px;margin:0 0 10px}
+.ing{width:100%;border-collapse:collapse;font-size:15px}
+.ing td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ing td:first-child{white-space:nowrap;font-weight:800;padding-right:14px;width:1%;text-align:right;font-variant-numeric:tabular-nums}
+.ing i{color:var(--mut);font-style:normal;font-size:13px;display:block}
+ol.meth{padding-left:1.2em;margin:10px 0 0;font-size:15px}ol.meth li{margin:4px 0}
+.shop h4{margin:14px 0 4px;font-size:15px}.shop label{display:flex;gap:10px;padding:5px 0;font-size:15px;cursor:pointer;border-bottom:1px solid var(--line)}
+.shop input{width:20px;height:20px;accent-color:var(--red);flex:none;margin-top:2px}
+.shop label:has(input:checked) span{text-decoration:line-through;color:var(--mut)}
+.plan{margin-top:22px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.day h3{font-size:22px;margin:0 0 8px}
+.day ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.day li{counter-increment:s;position:relative;padding:0 0 12px 40px;font-size:15px}
+.day li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--gin);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:14px}
+.day li b{display:block}
+.cut{width:100%;border-collapse:collapse;font-size:15px}
+.cut th{text-align:left;font-size:13px;color:var(--mut);font-weight:700;border-bottom:1.5px solid var(--line);padding:6px 8px 6px 0}
+.cut td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
+.cut td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--mut)}
+@media(max-width:600px){.cut{font-size:13px}}
+</style>
+<section class="band kit"><div class="wrap">
+  <h2>Baking kit</h2>
+  <p class="note" id="kitsum"></p>
+  <div class="kitgrid">
+    <div class="panel" id="dough"></div>
+    <div class="panel" id="icing"></div>
+    <div class="panel shop" id="shop"></div>
+  </div>
+  <div class="panel plan"><h3>Plan, day by day</h3><p class="sub" id="plansub"></p><div class="days" id="plan"></div></div>
+  <div class="panel plan"><h3>Cutting list</h3><div class="scroll"><table class="cut" id="cutlist"></table></div></div>
+  <p class="note" style="margin-top:22px">Liam’s Gingerbread House Designer. Built in Cologne by Liam, quality-tested by nobody’s teeth yet.</p>
+</div></section>
+
+<script>
+{
+/* ---------- state ---------- */
+const STYLE_DEF={cottage:{W:120,D:150,H:90,pitch:45,eave:10,gable:8,frontWin:2,backWin:1},aframe:{W:140,D:150,H:90,pitch:60,eave:0,gable:8,frontWin:0,backWin:1},leanto:{W:120,D:140,H:80,pitch:25,eave:10,gable:8,frontWin:2,backWin:1}};
+const PITCH={cottage:[25,60],aframe:[45,70],leanto:[10,35]};
+const DEF={style:'cottage',...STYLE_DEF.cottage,t:5,door:'arched',doorW:34,doorH:52,ajar:true,win:'four',winW:26,frontWin:2,gableWin:true,sideWin:2,backWin:1,chimney:true,chimSize:'m',canopy:false,shutters:false,fence:2,trees:2,sign:false,signText:'Lebkuchenhaus',stained:true,tealight:true,roof:'snow',trim:true,palette:'classic',snow:true,gman:2,deer:1,santa:'roof',path:'stones',edging:false,wall:'plain',snowmen:1,cones:0,clights:true,wreath:true,dust:false};
+let S={...DEF};
+try{const j=JSON.parse(localStorage.getItem('gbhouse-v1')||'null');if(j&&typeof j==='object')S={...DEF,...j}}catch(e){}
+const save=()=>{try{localStorage.setItem('gbhouse-v1',JSON.stringify(S))}catch(e){}};
+const $=q=>document.querySelector(q);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r1=v=>Math.round(v), rad=d=>d*Math.PI/180;
+
+/* ---------- geometry helpers ---------- */
+const PW=186,PH=258,LAB=9,GAP=6;
+const fitsA4=(w,h)=>(w<=PW&&h+LAB<=PH)||(h<=PW&&w+LAB<=PH);
+const bbox=p=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y]of p){if(x<x0)x0=x;if(y<y0)y0=y;if(x>x1)x1=x;if(y>y1)y1=y}return{x0,y0,x1,y1,w:x1-x0,h:y1-y0}};
+const area=p=>{let a=0;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(a/2)};
+const arc=(cx,cy,r,a0,a1,n)=>{const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}return o};
+const rect=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+function pip(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c}
+function sd(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let u=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;u=Math.max(0,Math.min(1,u));return Math.hypot(p[0]-a[0]-u*dx,p[1]-a[1]-u*dy)}
+function inside(pts,P,m,skipBottom){return pts.every(p=>{if(!pip(p,P))return false;for(let i=0,j=P.length-1;i<P.length;j=i++){if(skipBottom&&Math.abs(P[i][1])<.01&&Math.abs(P[j][1])<.01)continue;if(sd(p,P[j],P[i])<m)return false}return true})}
+const hit=(a,b,m)=>!(a.x1+m<=b.x0||b.x1+m<=a.x0||a.y1+m<=b.y0||b.y1+m<=a.y0);
+function doorProfile(x0,w,h,kind){if(kind==='arched'){const r=w/2;return[[x0,0],[x0,h-r],...arc(x0+r,h-r,r,Math.PI,0,16).slice(1,-1),[x0+w,h-r],[x0+w,0]]}return[[x0,0],[x0,h],[x0+w,h],[x0+w,0]]}
+const withNotches=(base,n)=>[base[0],...n.slice().sort((a,b)=>a[0][0]-b[0][0]).flat(),...base.slice(1)];
+function winShape(cx,cy,w,kind){const h=kind==='round'?w:kind==='arched'?w*1.35:w*1.15,x0=cx-w/2,x1=cx+w/2,y0=cy-h/2,y1=cy+h/2;let outer,holes;
+  if(kind==='round'){outer=arc(cx,cy,w/2,0,2*Math.PI,28).slice(0,-1);holes=[outer]}
+  else if(kind==='arched'){const r=w/2;outer=[[x0,y0],[x1,y0],...arc(cx,y1-r,r,0,Math.PI,14)];holes=[outer]}
+  else{outer=rect(x0,y0,w,h);if(kind==='four'){const bar=Math.max(3,w*.14),hw=(w-bar)/2,hh=(h-bar)/2;holes=[rect(x0,y0,hw,hh),rect(x0+hw+bar,y0,hw,hh),rect(x0,y0+hh+bar,hw,hh),rect(x0+hw+bar,y0+hh+bar,hw,hh)]}else holes=[outer]}
+  return{outer,holes,bb:bbox(outer),kind}}
+function fencePts(L,Hh){const pw=9,g=6,n=Math.floor((L+g)/(pw+g)),off=(L-(n*pw+(n-1)*g))/2,p=[[0,0],[L,0],[L,10]];for(let i=n-1;i>=0;i--){const x0=off+i*(pw+g),x1=x0+pw;p.push([x1,10],[x1,Hh-6],[(x0+x1)/2,Hh],[x0,Hh-6],[x0,10])}p.push([0,10]);return p}
+function treePts(slot,s){const h=s/2,ya=66+(19-h)/19*30;let p;
+  if(slot==='top')p=[[-10,0],[10,0],[10,12],[32,12],[13,40],[25,40],[10,66],[19,66],[h,ya],[h,48],[-h,48],[-h,ya],[-19,66],[-10,66],[-25,40],[-13,40],[-32,12],[-10,12]];
+  else p=[[-10,0],[-h,0],[-h,48],[h,48],[h,0],[10,0],[10,12],[32,12],[13,40],[25,40],[10,66],[19,66],[0,96],[-19,66],[-10,66],[-25,40],[-13,40],[-32,12],[-10,12]];
+  return p.map(([x,y])=>[x+32,y])}
+const FIGS=(()=>{const A=Math.PI;
+  const gR=[[0,17],[3,5],...arc(8,4,5,A,2*A,6),[13,5],[12,22],[13,27],[21,26],...arc(22,30,4,-A/2,A/2,6),[11,36],[4.5,37.2]];
+  const gman=[...gR,...arc(0,45,9,-A/3,4*A/3,16).slice(1,-1),...gR.slice(1).reverse().map(([x,y])=>[-x,y])];
+  const deer=[[6,0],[14,0],[14,16],[35,16],[35,0],[44,0],[45,22],[50,32],[58,36],[64,36],[67,40],[64,45],[57,47],[57,52],[62,57],[61,59],[57,55],[56,62],[54,62],[54,48],[50,49],[46,52],[48,46],[47,44],[42,34],[12,34],[6,31],[1,34],[2,29],[5,26],[5,20]];
+  const santa=[[-14,0],[-2,0],[-2,5],[2,5],[2,0],[14,0],[15,6],[17,26],[21,29],[20,36],[14,40],[12,44],[11,52],[13,53],[13,57],[3,66],...arc(0,70,4.5,-.7,A+.7,10),[-3,66],[-13,57],[-13,53],[-11,52],[-12,44],[-14,40],[-20,36],[-21,29],[-17,26],[-15,6]];
+  return{gman:{pts:gman,k:.8},deer:{pts:deer,k:.9},santa:{pts:santa,k:.95}}})();
+function fig(kind){const f=FIGS[kind],bb=bbox(f.pts),tr=([x,y])=>[(x-bb.x0)*f.k,(y-bb.y0)*f.k];return{pts:f.pts.map(tr),tr,k:f.k}}
+const tfA=(b,x,y,z)=>[0,1,2].map(i=>b.o[i]+b.x[i]*x+b.y[i]*y+b.z[i]*z);
+const roundRect=(w,h,r)=>[...arc(w-r,r,r,-Math.PI/2,0,5),...arc(w-r,h-r,r,0,Math.PI/2,5),...arc(r,h-r,r,Math.PI/2,Math.PI,5),...arc(r,r,r,Math.PI,1.5*Math.PI,5)];
+
+/* structural pieces only: used to cap sliders at A4 */
+function structDims(s){const th=rad(s.pitch),tn=Math.tan(th),cs=Math.cos(th),R=s.D+2*s.gable;
+  if(s.style==='aframe')return[[s.W,s.W/2*tn],[s.W/2/cs,R]];
+  if(s.style==='leanto'){const H2=s.H+s.W*tn;return[[s.W,H2],[s.D-2*s.t,H2],[s.W/cs+2*s.eave,R]]}
+  return[[s.W,s.H+s.W/2*tn],[s.D-2*s.t,s.H],[s.W/2/cs+s.eave,R]]}
+const structOK=s=>structDims(s).every(([w,h])=>fitsA4(w,h));
+
+/* ---------- full design build ---------- */
+function build(s){
+  const P=[],warn=[],X={frames:[],panes:[],shutters:[],trim:[]};
+  const st=s.style,th=rad(s.pitch),tn=Math.tan(th),cs=Math.cos(th),sn=Math.sin(th);
+  const W=s.W,D=s.D,t=s.t,H=st==='aframe'?0:s.H,R=D+2*s.gable,e=st==='aframe'?0:s.eave;
+  const H2=st==='leanto'?H+W*tn:H, peak=st==='leanto'?H2:H+W/2*tn, L=D-2*t;
+  let front,back;
+  if(st==='cottage'){front=[[0,0],[W,0],[W,H],[W/2,peak],[0,H]];back=front.map(p=>p.slice())}
+  else if(st==='aframe'){front=[[0,0],[W,0],[W/2,peak]];back=front.map(p=>p.slice())}
+  else{front=[[0,0],[W,0],[W,H2],[0,H]];back=[[0,0],[W,0],[W,H],[0,H2]]}
+  const B={front:{o:[-W/2,0,D/2-t],x:[1,0,0],y:[0,1,0],z:[0,0,1]},back:{o:[W/2,0,-D/2+t],x:[-1,0,0],y:[0,1,0],z:[0,0,-1]},
+    left:{o:[-W/2+t,0,-L/2],x:[0,0,1],y:[0,1,0],z:[-1,0,0]},right:{o:[W/2-t,0,L/2],x:[0,0,-1],y:[0,1,0],z:[1,0,0]}};
+  X.B=B;X.dims={W,D,H,H2,peak,R,e,t,tn,cs,sn,st,L};
+  const wh=s.win==='round'?s.winW:s.win==='arched'?s.winW*1.35:s.winW*1.15;
+  const walls={};
+  const mkWall=(key,poly,b)=>walls[key]={poly,b,notches:[],holes:[],occ:[],wins:[]};
+  mkWall('front',front,B.front);mkWall('back',back,B.back);
+  const tryWin=(w,shape,msg)=>{if(inside(shape.outer,w.poly,7)&&!w.occ.some(o=>hit(o,shape.bb,6))){w.holes.push(...shape.holes);w.occ.push(shape.bb);w.wins.push(shape);return true}if(msg&&!warn.includes(msg))warn.push(msg);return false};
+  /* door */
+  let door=null;
+  if(s.door!=='none'){let dw=s.doorW,dh=s.doorH,ok=false,prof;
+    for(let i=0;i<40;i++){prof=doorProfile(W/2-dw/2,dw,dh,s.door);if(inside(prof.filter(p=>p[1]>.01),front,8,true)){ok=true;break}dh-=3;if(dw>20)dw-=1.5}
+    if(!ok)warn.push('The door does not fit this wall, so it was left out. Try a bigger house.');
+    else{if(dh<s.doorH-.1)warn.push(`The door was shrunk to ${r1(dw)} × ${r1(dh)} mm to fit the front wall.`);door={x0:W/2-dw/2,w:dw,h:dh,prof};walls.front.notches.push(prof);walls.front.occ.push(bbox(prof))}}
+  X.door=door;
+  /* front windows */
+  if(s.frontWin){const yc=st==='aframe'?Math.max(wh/2+14,door?door.h*.5:0):H*.55,off=door?door.w/2+(W/2-door.w/2)/2:W/4;
+    for(const sx of[-1,1])tryWin(walls.front,winShape(W/2+sx*off,yc,s.winW,s.win),'The front windows don’t fit beside the door. Make the house wider or the windows smaller.')}
+  if(s.gableWin&&st!=='leanto'){const base=st==='cottage'?H:(door?door.h:0),cy=base+(peak-base)*(st==='cottage'?.42:.45);tryWin(walls.front,winShape(W/2,cy,s.winW*.85,'round'),'The round gable window didn’t fit. A steeper roof or smaller windows will make room.')}
+  /* canopy + sign */
+  if(s.canopy){if(!door)warn.push('The door canopy needs a door.');else{const cw=Math.min(door.w+24,W-10);X.canopy={w:cw,d:30,y:door.h+5,x0:W/2-cw/2};walls.front.occ.push({x0:W/2-cw/2,x1:W/2+cw/2,y0:door.h,y1:door.h+10})}}
+  if(s.sign){const sw=Math.min(56,W-24),sh=16,y0=(door?door.h:0)+(X.canopy?14:8),r=rect(W/2-sw/2,y0,sw,sh);
+    if(inside(r,front,3)&&!walls.front.occ.some(o=>hit(o,bbox(r),3))){X.sign={x0:W/2-sw/2,y0,w:sw,h:sh,text:s.signText||''};walls.front.occ.push(bbox(r))}
+    else warn.push('The name sign has no room above the door. A taller wall or smaller door will fix it.')}
+  /* back wall */
+  if(s.tealight){const prof=doorProfile(W/2-23,46,50,'arched');if(inside(prof.filter(p=>p[1]>.01),back,6,true)){walls.back.notches.push(prof);walls.back.occ.push(bbox(prof));X.tea=true}else warn.push('The tea-light opening doesn’t fit the back wall.')}
+  if(s.backWin){const msg='Not all back windows fit. Make the house bigger or the windows smaller.';
+    if(s.backWin===1){if(st==='aframe'){const base=X.tea?50:0;tryWin(walls.back,winShape(W/2,base+(peak-base)*.45,s.winW*.85,'round'),msg)}else{const y=X.tea?60+wh/2:H*.55;tryWin(walls.back,winShape(W/2,y,s.winW,s.win),msg)}}
+    else{const y=st==='aframe'?(X.tea?60+wh/2:18+wh/2):H*.55,dx=st==='aframe'?W*.18:W/4;for(const sx of[-1,1])tryWin(walls.back,winShape(W/2+sx*dx,y,s.winW,s.win),msg)}}
+  /* side walls */
+  if(st!=='aframe'){
+    const hl=H,hr=st==='leanto'?H2-t*tn:H;
+    mkWall('left',rect(0,0,L,hl),B.left);mkWall('right',rect(0,0,L,hr),B.right);
+    for(const k of['left','right'])for(let i=0;i<s.sideWin;i++)tryWin(walls[k],winShape(L*(i+1)/(s.sideWin+1),H*.55,s.winW,s.win),'Some side windows didn’t fit. Fewer or smaller windows, or a deeper house, will fix it.')}
+  /* shutters */
+  let nSh=0,shW=0,shH=0;
+  if(s.shutters){for(const k in walls){const w=walls[k];for(const win of w.wins){if(win.kind==='round')continue;const bb=win.bb,sw=bb.w*.5;const rs=[rect(bb.x0-2-sw,bb.y0,sw,bb.h),rect(bb.x1+2,bb.y0,sw,bb.h)];
+      if(rs.every(r=>inside(r,w.poly,2)&&!w.occ.some(o=>o!==bb&&hit(o,bbox(r),2)))){for(const r of rs){X.shutters.push({b:w.b,x0:r[0][0],y0:r[0][1],w:sw,h:bb.h});w.occ.push(bbox(r))}nSh+=2;shW=sw;shH=bb.h}}}
+    if(!nSh)warn.push('No window has room for shutters. Try smaller windows.')}
+  /* frames, panes */
+  for(const k in walls){const w=walls[k];for(const win of w.wins){X.frames.push({b:w.b,pts:win.outer});for(const h of win.holes)X.panes.push({b:w.b,pts:h})}}
+  if(door)X.frames.push({b:B.front,pts:door.prof,open:true});
+  /* wall pieces */
+  const wallPiece=(k,name,qty,place,note)=>{const w=walls[k];P.push({name,qty,pts:withNotches(w.poly,w.notches),holes:w.holes,place,mat:'wall',note})};
+  wallPiece('front',st==='aframe'?'Front triangle':'Front wall',1,[{b:B.front}],door?'Bake the door cut-out too':'');
+  wallPiece('back',st==='aframe'?'Back triangle':'Back wall',1,[{b:B.back}],X.tea?'Arch is the tea-light opening':'');
+  if(st==='cottage')wallPiece('left','Side wall',2,[{b:B.left},{b:B.right}],'Sits between front and back');
+  if(st==='leanto'){wallPiece('left','Low side wall',1,[{b:B.left}],'Left side, sits between front and back');wallPiece('right','Tall side wall',1,[{b:B.right}],'Right side, sits between front and back')}
+  /* roof */
+  if(st==='leanto'){const Sr=W/cs+2*e;X.roofB=[{o:[-W/2-e*cs,H-e*sn,-R/2],x:[0,0,1],y:[cs,sn,0],z:[-sn,cs,0]}];P.push({name:'Roof',qty:1,pts:rect(0,0,R,Sr),holes:[],place:X.roofB.map(b=>({b})),mat:'roof',roof:true,note:'Long edges run front to back'});X.roofS=Sr}
+  else{const Sr=W/2/cs+e;X.roofB=[{o:[W/2+e*cs,H-e*sn,R/2],x:[0,0,-1],y:[-cs,sn,0],z:[sn,cs,0]},{o:[-W/2-e*cs,H-e*sn,-R/2],x:[0,0,1],y:[cs,sn,0],z:[-sn,cs,0]}];P.push({name:'Roof panel',qty:2,pts:rect(0,0,R,Sr),holes:[],place:X.roofB.map(b=>({b})),mat:'roof',roof:true,note:'Long edges run front to back'});X.roofS=Sr}
+  if(door)P.push({name:'Door',qty:1,pts:door.prof,holes:[],place:[],mat:'plain',small:true,note:s.ajar?'Fix it ajar':'Fix it shut'});
+  /* chimney */
+  if(s.chimney){const[cw,cd,h]={s:[24,22,20],m:[30,28,26],l:[36,34,32]}[s.chimSize]||[30,28,26];let u,d,yR;
+    if(st==='leanto'){yR=x=>H+(x+W/2)*tn+t/cs;u=W/2-Math.max(12,W*.12)+(e>0?0:0);d=u-cd}else{yR=x=>peak+t/cs-x*tn;u=Math.max(10,W*.1);d=u+cd}
+    const okX=st==='leanto'?d>-W/2+6:d<W/2-4;
+    if(!okX)warn.push('The chimney doesn’t fit on this roof. Try a smaller chimney or a wider house.');
+    else{const Ht=h+cd*tn,cdi=Math.max(6,cd-2*t);X.chim={u,d,yu:yR(u),yd:yR(d),top:yR(u)+h,cw,zc:-D*.18};
+      P.push({name:'Chimney, downhill face',qty:1,pts:rect(0,0,cw,Ht),holes:[],place:[],small:true,note:'The taller face'},{name:'Chimney, uphill face',qty:1,pts:rect(0,0,cw,h),holes:[],place:[],small:true,note:'The shorter face'},{name:'Chimney side',qty:2,pts:[[0,0],[cdi,cdi*tn],[cdi,Ht],[0,Ht]],holes:[],place:[],small:true,note:'Slanted edge sits on the roof'})}}
+  if(X.canopy)P.push({name:'Door canopy',qty:1,pts:rect(0,0,X.canopy.w,X.canopy.d),holes:[],place:[],small:true,note:'Held up by 2 mini candy canes'});
+  if(X.sign)P.push({name:'Name sign',qty:1,pts:roundRect(X.sign.w,X.sign.h,4),holes:[],place:[],small:true,note:X.sign.text?`Pipe “${X.sign.text}” on it`:''});
+  if(nSh)P.push({name:'Shutter',qty:nSh,pts:rect(0,0,shW,shH),holes:[],place:[],small:true,note:'Two per window'});
+  /* yard: fence, figures, Santa, trees, snowmen, path */
+  const FL=96,zf=R/2+28,feet=[],circ=[],rects=[],hx=W/2+e*cs+6,addW=m=>{if(!warn.includes(m))warn.push(m)};
+  rects.push({x0:-hx,x1:hx,z0:-R/2-6,z1:R/2+6});if(door)rects.push({x0:-18,x1:18,z0:D/2,z1:1e5});
+  if(s.fence){const fp=[];for(let i=0;i<s.fence;i++){const side=i%2?1:-1,idx=i>>1,xa=22+idx*(FL+4);const x0=side<0?-xa-FL:xa;fp.push({b:{o:[x0,0,zf-t/2],x:[1,0,0],y:[0,1,0],z:[0,0,1]}});feet.push([x0,zf],[x0+FL,zf]);rects.push({x0,x1:x0+FL,z0:zf-6,z1:zf+6})}
+    P.push({name:'Fence section',qty:s.fence,pts:fencePts(FL,40),holes:[],place:fp,mat:'plain',yard:true,note:'Stands in a line of icing'})}
+  const row=[];for(let i=0;i<Math.max(s.gman,s.deer);i++){if(i<s.deer)row.push('deer');if(i<s.gman)row.push('gman')}
+  if(row.length){const zr=(s.fence?zf:R/2+6)+26,cur={'-1':22,'1':22},pl={gman:[],deer:[]};
+    row.forEach((k,i)=>{const side=i%2?1:-1,w=bbox(fig(k).pts).w,x0=side<0?-cur[side]-w:cur[side];cur[side]+=w+10;
+      pl[k].push({b:k==='deer'&&side>0?{o:[x0+w,0,zr+t/2],x:[-1,0,0],y:[0,1,0],z:[0,0,-1]}:{o:[x0,0,zr-t/2],x:[1,0,0],y:[0,1,0],z:[0,0,1]}});feet.push([x0,zr-8],[x0+w,zr+8]);rects.push({x0,x1:x0+w,z0:zr-10,z1:zr+10})});
+    if(s.gman)P.push({name:'Gingerbread man',qty:s.gman,pts:fig('gman').pts,holes:[],place:pl.gman,mat:'gman',yard:true,small:true,note:'Ice a face and buttons'});
+    if(s.deer)P.push({name:'Reindeer',qty:s.deer,pts:fig('deer').pts,holes:[],place:pl.deer,mat:'deer',yard:true,small:true,note:'A red sweet for the nose'})}
+  if(s.santa!=='none'){const f=fig('santa'),bb=bbox(f.pts);let pl=null;
+    if(s.santa==='roof'){const rb=X.roofB[0],Sr=X.roofS,lx=(st==='leanto'?R*.72:R*.28)-bb.w/2,ly=Math.max(4,Sr*.14);
+      if(bb.h+ly>Sr-3||lx<2)addW('Santa is too tall for this roof, so he moved to the front door.');else pl={b:{o:tfA(rb,lx,ly,t),x:rb.x,y:rb.y,z:rb.z}}}
+    if(!pl){const xc=door?-door.w/2-36:-W/4,zc=D/2+14;pl={b:{o:[xc-bb.w/2,0,zc-t/2],x:[1,0,0],y:[0,1,0],z:[0,0,1]}};rects.push({x0:xc-bb.w/2,x1:xc+bb.w/2,z0:zc-8,z1:zc+8});X.santaDoor=true}
+    P.push({name:'Santa',qty:1,pts:f.pts,holes:[],place:[pl],mat:'santa',yard:!!X.santaDoor,small:true,note:X.santaDoor?'Stands by the front door':'Lies on the roof, climbing to the chimney'})}
+  const items=[...Array(s.trees).fill(['tree',36]),...Array(s.cones).fill(['cone',25]),...Array(s.snowmen).fill(['snow',15])];
+  const cand=[];for(let k=0;k<4;k++){const off=k*46;for(let z=R/2-26;z>=-R/2-20;z-=22)for(const sx of[-1,1])cand.push([sx*(hx+40+off),z,k]);for(let x=-W/2;x<=W/2;x+=24)cand.push([x,-(R/2+46+off),k+.5])}
+  cand.sort((a,b)=>a[2]-b[2]);
+  const okAt=(x,z,r)=>!rects.some(q=>x+r>q.x0&&x-r<q.x1&&z+r>q.z0&&z-r<q.z1)&&!circ.some(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]+r+6);
+  X.cones=[];X.snowmen=[];const pa=[],pb=[];
+  for(const[kind,r]of items){const c=cand.find(([x,z])=>okAt(x,z,r));if(!c){addW('Not everything fitted around the house, so some yard items were left out.');continue}const[x,z]=c;circ.push([x,z,r]);feet.push([x-r,z-r],[x+r,z+r]);
+    if(kind==='tree'){pa.push({b:{o:[x-32,0,z-t/2],x:[1,0,0],y:[0,1,0],z:[0,0,1]}});pb.push({b:{o:[x-t/2,0,z+32],x:[0,0,-1],y:[0,1,0],z:[1,0,0]}})}else if(kind==='cone')X.cones.push([x,z]);else X.snowmen.push([x,z])}
+  if(pa.length)P.push({name:'Tree, slot from top',qty:pa.length,pts:treePts('top',t+1),holes:[],place:pa,mat:'tree',yard:true,note:'Slides down over its partner'},{name:'Tree, slot from bottom',qty:pa.length,pts:treePts('bottom',t+1),holes:[],place:pb,mat:'tree',yard:true,note:'Stands up, partner slides on top'});
+  /* board */
+  let x0=-(W/2+e*cs+6),x1=-x0,z0=-R/2-6,z1=R/2+(door?40:6);for(const[x,z]of feet){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  const m=28;X.board={x0:x0-m,x1:x1+m,z0:z0-m,z1:z1+m};
+  if(door&&s.path!=='none'){const a=D/2+4,b=X.board.z1-8;X.path={kind:s.path,z0:a,z1:b,len:b-a};
+    if(s.path==='slabs'){const n=Math.max(1,Math.floor((b-a)/22));X.path.n=n;P.push({name:'Path slab',qty:n,pts:roundRect(24,18,5),holes:[],place:[],mat:'plain',small:true,note:'Laid flat from the door'})}}
+  X.eaveLen=st==='aframe'?2*X.roofS:st==='leanto'?R:2*R;
+  /* totals */
+  let areaNet=0,bbArea=0,count=0,wallArea=0;for(const p of P)if(p.mat==='wall')wallArea+=(area(p.pts)-p.holes.reduce((q,h)=>q+area(h),0))*p.qty;for(const p of P){const a=area(p.pts)-p.holes.reduce((q,h)=>q+area(h),0);areaNet+=a*p.qty;const bb=bbox(p.pts);bbArea+=(bb.w+12)*(bb.h+12)*p.qty;count+=p.qty}
+  let winArea=0;for(const pn of X.panes)winArea+=area(pn.pts);
+  const roofArea=P.filter(p=>p.roof).reduce((q,p)=>q+area(p.pts)*p.qty,0);
+  const seams=st==='aframe'?(2*W+2*D+4*(W/2/cs)+R):(2*(W+D)+4*H+2*D+(st==='leanto'?2*Math.hypot(W,H2-H):4*W/2/cs)+R);
+  return{P,warn,X,areaNet,bbArea,count,winArea,roofArea,seams,door,wallArea};
+}
+
+/* ---------- A4 packing ---------- */
+function pack(P){const items=P.map(p=>{const bb=bbox(p.pts);let w=bb.w,h=bb.h,rot=false;const c0=w<=PW&&h+LAB<=PH,c1=h<=PW&&w+LAB<=PH;if(!c0&&c1)rot=true;else if(c0&&c1&&h>w*1.15)rot=true;if(rot)[w,h]=[h,w];return{p,bb,rot,w,h,bw:Math.max(w,36),bh:h+LAB}}).sort((a,b)=>b.bh-a.bh||b.bw-a.bw);
+  const pages=[];const shelf=(pg,it)=>{const sh={y:pg.y,h:it.bh,x:it.bw+GAP};pg.shelves.push(sh);pg.y+=it.bh+GAP;it.x=0;it.y=sh.y;pg.items.push(it)};
+  for(const it of items){let done=false;for(const pg of pages){for(const sh of pg.shelves)if(it.bh<=sh.h&&sh.x+it.bw<=PW){it.x=sh.x;it.y=sh.y;sh.x+=it.bw+GAP;pg.items.push(it);done=true;break}if(done)break;if(pg.y+it.bh<=PH){shelf(pg,it);done=true;break}}
+    if(!done){const pg={shelves:[],items:[],y:0};pages.push(pg);shelf(pg,it)}}
+  return pages}
+/* page-space polygon for an item (mm, y down) */
+function itemPoly(it,pts){const{bb}=it,ox=12+it.x+(it.bw-it.w)/2,oy=22+it.y;return pts.map(([x,y])=>{let u=x-bb.x0,v=y-bb.y0;if(it.rot){const nu=v;v=bb.w-u;u=nu}return[ox+u,oy+it.h-v]})}
+const label=(p,t)=>[p.name,`Cut ${p.qty}  ·  ${r1(bbox(p.pts).w)} × ${r1(bbox(p.pts).h)} mm`];
+
+/* ---------- kit ---------- */
+function frac(x){let w=Math.floor(x+1e-9),r=x-w,f='';if(r>=.875){w++;r=0}else if(r>=.625)f='¾';else if(r>=.375)f='½';else if(r>=.125)f='¼';return(w?String(w):'')+f||'0'}
+const g5=x=>Math.max(5,Math.round(x/5)*5);
+function kit(s,M){const t=s.t,mass=M.areaNet/100*(t/10)*1.25*1.3,b=Math.max(.5,Math.ceil(mass/1000*2)/2);
+  const roofCm=M.roofArea/100,seamCm=M.seams/10;
+  let ic=seamCm*.6+(s.roof==='snow'?roofCm*.4:s.roof==='plain'?0:roofCm*.2)+(s.trim?seamCm*.2+M.X.frames.length*4:0)+(s.snow?50:0)+s.trees*25+s.fence*10+M.X.shutters.length*4+s.gman*8+s.deer*10+(s.santa!=='none'?15:0)+M.wallArea/100*({bricks:.12,timber:.1,logs:.06}[s.wall]||0)+(s.clights?M.X.eaveLen/9*.6:0)+(s.wreath&&M.door?10:0)+s.cones*30+s.snowmen*5+(M.X.path?{stones:15,candy:20,gravel:20,slabs:15}[M.X.path.kind]:0);
+  const ib=Math.max(1,Math.ceil(ic*1.15/300*2)/2);
+  const fe=Math.floor(b),eggs=fe?fe+(b%1?' + 1 yolk':''):'1 yolk', whites=Math.ceil(ib);
+  const dough=[[`${g5(500*b)} g`,'plain flour','Weizenmehl Type 405'],[`${frac(1*b)} tbsp`,'gingerbread spice','Lebkuchengewürz, or 2 tsp ginger + 2 tsp cinnamon + ½ tsp cloves per batch'],[`${frac(.5*b)} tsp`,'bicarbonate of soda','Natron'],[`${frac(.25*b)} tsp`,'salt','Salz'],[`${g5(150*b)} g`,'butter','Butter'],[`${g5(150*b)} g`,'dark brown sugar','brauner Zucker'],[`${g5(150*b)} g`,'sugar-beet syrup or honey','Zuckerrübensirup (e.g. Goldsaft) or Honig'],[`${eggs}`,`egg${b>=2?'s':''}, size M`,'Eier']];
+  const icing=[[`${whites}`,`egg white${whites>1?'s':''}`,'Eiweiß; pasteurised from the chiller shelf if anyone will eat the house'],[`${g5(250*ib)} g`,'icing sugar, sifted','Puderzucker'],[`${frac(.5*ib)} tsp`,'lemon juice','Zitronensaft']];
+  const shop=[['Dough',dough.map(d=>[d[0],d[1],d[2]])],['Royal icing',icing.map(d=>[d[0],d[1],d[2]])]];
+  const dec=[];
+  if(s.stained&&M.winArea>0){const n=Math.ceil(M.winArea/100/(33/t))+4;dec.push([`${n}`,'clear coloured hard sweets for the window glass','Bonbons, e.g. fruit drops; skip milky or sugar-coated ones'])}
+  if(s.roof==='shingles')dec.push([`${Math.ceil(roofCm*.28/50)*50} g`,'flaked almonds for roof shingles','Mandelblättchen']);
+  if(s.roof==='candy')dec.push([`about ${Math.ceil(roofCm/2.25/10)*10}`,'chocolate buttons for the roof','Schokolinsen']);
+  if(s.trim&&s.style!=='leanto')dec.push([`about ${Math.ceil(M.X.dims.R/18)+4}`,'gumdrops for the ridge','Fruchtgummi or Gummibärchen']);
+  const Pa=M.X.path,canes=(M.X.canopy?2:0)+(Pa&&s.edging?2*(Math.floor((Pa.len-10)/22)+1):0);
+  if(canes)dec.push([`${canes}`,`mini candy canes${M.X.canopy?' for the canopy posts':''}${M.X.canopy&&s.edging?' and':''}${s.edging&&Pa?' for the path edging':''}`,'Mini-Zuckerstangen']);
+  if(Pa&&Pa.kind==='stones')dec.push([`about ${Math.floor((Pa.len-6)/14)+2}`,'chocolate buttons for stepping stones','Schokotaler or brown Schokolinsen']);
+  if(Pa&&Pa.kind==='candy')dec.push([`about ${Math.ceil(Pa.len/7)*5}`,'small coloured sweets for the candy path','Smarties or Schokolinsen']);
+  if(Pa&&Pa.kind==='gravel')dec.push(['4–5','butter biscuits, crushed, for a gravel path','Butterkekse']);
+  if(s.gman)dec.push([`${s.gman*3}`,'small sweets or sugar pearls for gingerbread-men buttons','Mini-Smarties or Zuckerperlen']);
+  if(s.deer)dec.push([`${s.deer}`,`red sweet${s.deer>1?'s':''} for Rudolph’s nose`,'e.g. a red Smartie']);
+  if(s.santa!=='none')dec.push(['1 set','red and black gel food colouring for Santa','Lebensmittelfarbe rot und schwarz']);
+  if(s.snowmen)dec.push([`${s.snowmen*3}`,'marshmallows for the snowmen','Marshmallows or Mäusespeck'],[`${s.snowmen*2}`,'pretzel sticks for snowman arms','Salzstangen']);
+  if(s.cones)dec.push([`${s.cones}`,'pointed ice-cream cones for trees','spitze Eiswaffeln or Waffeltüten']);
+  if(s.clights)dec.push([`about ${Math.ceil(M.X.eaveLen/9/10)*10}`,'small coloured sweets for the fairy lights','Smarties or Schokolinsen']);
+  if(s.wreath&&M.door)dec.push(['1 pinch','red sugar pearls for the wreath','rote Zuckerperlen']);
+  if(s.trees||s.cones||(s.wreath&&M.door))dec.push(['1 small tube',`green gel food colouring for the ${[s.trees||s.cones?'trees':'',s.wreath&&M.door?'wreath':''].filter(Boolean).join(' and ')}`,'Lebensmittelfarbe grün (Gel)']);
+  if(s.shutters||s.palette!=='classic'||s.sign)dec.push(['1 set','gel food colours for shutters and piping','Lebensmittelfarben']);
+  if(s.snow||s.dust)dec.push([s.dust?'100 g':'50 g','extra icing sugar to sieve over as snow','Puderzucker']);
+  if(M.X.tea)dec.push(['1','LED tea light (never a real candle)','LED-Teelicht']);
+  if(dec.length)shop.push(['Decorations',dec]);
+  const bw=Math.ceil((M.X.board.x1-M.X.board.x0)/10),bd=Math.ceil((M.X.board.z1-M.X.board.z0)/10);
+  shop.push(['Kit and tools',[['1',`cake board at least ${bw} × ${bd} cm`,'Tortenplatte, or stiff cardboard wrapped in foil'],['1 roll','baking paper','Backpapier'],['2',`rolling guides ${t} mm thick`,'wooden strips, chopsticks or stacked card'],['1','small sharp knife or pizza cutter',''],['2 + tips','piping bags with a small round tip','Spritzbeutel + Lochtülle Nr. 2–3, or a freezer bag'],['4–6','cans or jars to prop walls while they dry (your scaffolding crew)','']]]);
+  shop.push(['On display',[['1',`cake dome or a large cellophane bag, at least ${bw+4} × ${bd+4} cm, to keep dust and sneaky fingers off`,'Tortenhaube, or Cellophanbeutel / Geschenkfolie'],['or 1 roll','cling film, tented loosely over a few skewers so it doesn’t touch the icing','Frischhaltefolie']]]);
+  const bt=({4:'9–11',4.5:'9–12',5:'10–13',5.5:'11–14',6:'12–15',6.5:'12–15',7:'13–16',7.5:'14–17',8:'15–18'})[t]||'10–13';
+  const trays=Math.max(1,Math.ceil(M.bbArea/100*1.15/1150));
+  return{b,mass,ib,ic,dough,icing,shop,bt,trays,bw,bd}}
+function steps(s,M,K){const X=M.X,st=s.style,d1=[],d2=[],d3=[];
+  d1.push(['Make the dough','Warm the butter, sugar and syrup in a pan until the sugar melts. Cool 5 minutes (it’s dough, not a hot tub). Mix the dry ingredients, pour in the warm mix and the egg, knead until smooth. Wrap and chill at least 1 hour. Overnight is fine; the dough doesn’t mind and neither does Liam.']);
+  d1.push(['Print and cut the templates',`Print at 100% and check the 5 cm bar with a real ruler. Cut out every paper piece on the solid lines, plus the shaded window holes (a craft knife helps; keep all fingers attached, please).`]);
+  d1.push(['Roll and cut',`Roll the dough straight onto baking paper, ${s.t} mm thick between your two guides. Lay the templates on, cut round them with the knife held upright and lift away the scraps. Scraps are for re-rolling into the small pieces, not for snacking. Mostly. Chill each tray 10 minutes so the pieces keep their shape.`]);
+  d1.push(['Bake',`${K.trays} tray${K.trays>1?'s':''} at 180 °C top and bottom heat (160 °C fan) for ${K.bt} minutes, until the edges just darken and the middle feels firm. Small pieces (door, chimney, shutters, sign, figures) need 2–3 minutes less, so don’t wander off to scroll your phone.`]);
+  if(s.stained&&X.panes.length)d1.push(['Stained-glass windows','Crush the sweets by colour in freezer bags. When the walls are almost baked, fill the window holes level with crushed sweets and bake 4–6 minutes more until melted. Leave on the tray until completely cold. Molten sugar bites harder than Santa’s elves.']);
+  d1.push(['Trim while warm','Lay each template back on its warm piece and trim any edges that spread. Straight edges make walls that meet; wobbly edges make a house with “character”. Let everything cool flat, then leave the pieces out overnight to harden. Anyone caught nibbling goes straight on the naughty list.']);
+  d2.push(['Mix royal icing','Beat the egg whites with the lemon juice, then the icing sugar, for about 5 minutes until stiff like toothpaste. This is your cement. Keep it under a damp towel; it crusts over faster than you can say Lebkuchen.']);
+  if(X.chim)d2.push(['Pre-build the chimney','Pipe icing on the side edges and stand the four chimney pieces into a box on baking paper. Let it set while you build the house. Santa has standards.']);
+  if(s.wall!=='plain')d2.push(['Pipe the wall pattern flat',{bricks:'Before building, lay the walls flat and pipe brick lines in white icing: rows of horizontal lines about 5 mm apart, then short upright joints staggered row by row. Let dry 1 hour. No planning permission needed.',timber:'Before building, lay the walls flat and pipe a German timber frame (Fachwerk): a line round each wall, an upright through the middle, a cross-beam and diagonal braces. Very Kölsch, very fancy. Let dry 1 hour.',logs:'Before building, lay the walls flat and pipe wavy horizontal lines about 8 mm apart to look like stacked logs, with a small spiral at each end. Lumberjack shirt optional. Let dry 1 hour.'}[s.wall]]);
+  d2.push(['Raise the walls',st==='aframe'?'Pipe a thick line on the board. Stand the front and back triangles upright, propped with jars, so their bottom edges are as far apart as the roof panels are long minus the overhangs. Then hands off for 2 hours.':`Pipe a thick line on the board and stand the front wall, then a side wall, icing every edge that touches. Prop them with cans. Add the back and the other side. Then walk away for at least 2 hours. Poking it does not make it dry faster.`]);
+  d2.push(['Put the roof on',`Pipe icing along the top edges of the walls. Press on ${st==='leanto'?'the roof panel':'one roof panel'}, hold it for 2–3 minutes, then prop it.${st==='leanto'?'':' Add the second panel and fill the ridge gap with icing.'} Leave several hours, ideally overnight. This is where impatient builders lose their roof. Don’t be that builder.`]);
+  if(X.chim)d2.push(['Fix the chimney','Pipe a thick bead under the chimney and set it on the roof, tall face pointing down the slope. Santa’s official entrance is now open.']);
+  if(X.door)d2.push(['Hang the door',s.ajar?'Ice one long edge of the door and press it into the doorway slightly open, like it’s expecting guests. Prop it with a sweet until dry.':'Ice the edges of the door and press it back into its doorway. Shave a sliver off with a grater if it’s snug.']);
+  if(X.canopy)d2.push(['Add the canopy','Ice the canopy’s back edge just above the door. Stand two mini candy canes in icing under its front corners. Fancy.']);
+  if(X.sign||X.shutters.length)d2.push(['Sign and shutters',`Stick ${X.sign?'the sign':''}${X.sign&&X.shutters.length?' and ':''}${X.shutters.length?'the shutters':''} flat onto the walls with dots of icing. Neat piping is great; wonky piping is “rustic”.${X.sign&&X.sign.text?` Pipe “${X.sign.text}” on the sign.`:''}`]);
+  if(s.trees||s.fence)d2.push(['Trees and fence',`${s.trees?'Ice the trees green. Once dry, slide each top-slotted half down over its partner and add a dab of icing in the joint. ':''}${s.fence?'Stand the fence sections in a thick line of icing in front of the house and prop them until set.':''} Good fences make good gingerbread neighbours.`]);
+  const roofTxt={snow:'Spread a thick layer of icing over the roof with a knife and pull it over the edges so it drips like icicles. Messy is realistic. Realistic is good.',shingles:'Pipe a line of icing along the bottom of the roof and press in a row of almond flakes. Work up the roof, each row overlapping the last. Yes, it takes a while. Put a podcast on.',candy:'Pipe lines across the roof and press chocolate buttons into the icing in neat rows. One for the roof, one for you. That’s the rule.',plain:'Pipe a neat line along the roof edges and leave the gingerbread showing. Minimalist. Very Scandinavian.'}[s.roof];
+  d3.push(['Decorate the roof',roofTxt]);
+  if(s.clights)d3.push(['Candy fairy lights','Pipe a line along the roof edge and press in coloured sweets every centimetre or so. Cheaper than real fairy lights, and you can eat the spares.']);
+  if(X.santaDoor===undefined&&s.santa==='roof')d3.push(['Santa on the roof','Ice Santa’s red suit, white beard and fur trim and let it dry flat. Stick him flat on the roof with icing as if he’s climbing up to the chimney. He’s up there checking who’s been naughty.']);
+  if(s.gman||s.deer||X.santaDoor)d3.push(['Ice the figures',`${s.gman?'Give the gingerbread men icing eyes, a smile, wrist and ankle zigzags and sweet buttons. ':''}${s.deer?'Stick a red sweet on each reindeer’s nose. ':''}${X.santaDoor?'Ice Santa’s red suit and white beard. ':''}Let them dry flat, then stand them in a blob of icing and prop them until set. Biting heads off is strictly a post-Christmas activity.`]);
+  if(X.path)d3.push(['Lay the path',{stones:'Spread a strip of icing from the door to the board edge and press in chocolate buttons as stepping stones.',candy:'Spread a strip of icing from the door and press small coloured sweets into it, close together like a mosaic.',slabs:'Set the baked path slabs in dabs of icing from the door to the board edge.',gravel:'Spread a strip of icing from the door and scatter crushed biscuits over it as gravel.'}[X.path.kind]+(s.edging?' Push mini candy canes into blobs of icing along both sides.':'')+' If anyone says it’s wonky, it’s a scenic route.']);
+  if(s.wreath&&X.door)d3.push(['Door wreath','Pipe a small ring of green icing on the door (a star tip looks like fir) and dot it with red sugar pearls. The neighbours will be jealous.']);
+  if(s.snowmen)d3.push(['Marshmallow snowmen','Stack three marshmallows with dabs of icing, pipe eyes and buttons, and push in pretzel-stick arms. Snowpeople with zero shovelling.']);
+  if(s.cones)d3.push(['Ice-cream-cone trees','Turn the cones upside down and pipe green icing in short pulled-up strokes from the bottom to the tip. Dot with sweets while wet. Upside-down ice-cream cones: nature’s fir trees.']);
+  if(s.trim)d3.push(['Pipe the details','Pipe lines down the corners and round every window and the door. Dot gumdrops along the ridge. Wobbly lines are officially “hand-crafted”.']);
+  if(s.snow)d3.push(['Make it snow','Spread icing over the board, then dust the whole scene with icing sugar through a sieve. Instant winter.']);
+  if(s.dust)d3.push(['Icing-sugar snow','When everything is dry, hold a fine sieve high and dust icing sugar over the whole scene for fresh snow. Do not sneeze.']);
+  if(X.tea)d3.push(['Light it up','Switch on an LED tea light and slide it in through the arch in the back wall. LED only; a real flame can scorch the gingerbread and melt the candy, and nobody wants to explain a gingerbread house fire.']);
+  d3.push(['Keep it nice on display','Once it’s fully dry (about a day), cover it with a cake dome or loose cellophane so it doesn’t gather dust. Don’t seal it airtight in a warm room, and keep it away from heaters and sunny windows so the icing doesn’t soften. If you plan to eat it, it’s best within about a week. After that it’s decoration, whatever the kids (or Liam) say.']);
+  return[['Day 1: bake it',d1],['Day 2: build it (patiently)',d2],['Day 3: make it fancy',d3]]}
+
+/* ---------- UI ---------- */
+const ic={cottage:'<svg viewBox="0 0 52 38"><path d="M10 34V18L26 6l16 12v16z" fill="currentColor" opacity=".25"/><path d="M6 20L26 4l20 16M10 17v17h32V17M22 34v-9h8v9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+aframe:'<svg viewBox="0 0 52 38"><path d="M8 35L26 3l18 32z" fill="currentColor" opacity=".25"/><path d="M6 35L26 2l20 33zM22 35v-8h8v8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+leanto:'<svg viewBox="0 0 52 38"><path d="M10 34V18l32-10v26z" fill="currentColor" opacity=".25"/><path d="M6 19l40-13M10 18v16h32V8M20 34v-9h8v9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+none:'<svg viewBox="0 0 52 38"><rect x="10" y="6" width="32" height="28" fill="currentColor" opacity=".25"/><path d="M10 6h32v28H10z" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
+square:'<svg viewBox="0 0 52 38"><path d="M10 6h32v28H10z" fill="currentColor" opacity=".2"/><path d="M19 34V12h14v22" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="29" cy="24" r="1.6" fill="currentColor"/></svg>',
+arched:'<svg viewBox="0 0 52 38"><path d="M10 6h32v28H10z" fill="currentColor" opacity=".2"/><path d="M19 34V19a7 7 0 0114 0v15" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="29" cy="26" r="1.6" fill="currentColor"/></svg>',
+wsquare:'<svg viewBox="0 0 52 38"><rect x="16" y="7" width="20" height="24" fill="currentColor" opacity=".25"/><rect x="16" y="7" width="20" height="24" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+four:'<svg viewBox="0 0 52 38"><rect x="16" y="7" width="20" height="24" fill="currentColor" opacity=".25"/><path d="M16 7h20v24H16zM26 7v24M16 19h20" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>',
+warched:'<svg viewBox="0 0 52 38"><path d="M16 32V17a10 10 0 0120 0v15z" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.4"/></svg>',
+round:'<svg viewBox="0 0 52 38"><circle cx="26" cy="19" r="12" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="2.4"/></svg>',
+plain:'<svg viewBox="0 0 52 38"><path d="M4 30L26 8l22 22z" fill="currentColor" opacity=".55"/></svg>',
+snow:'<svg viewBox="0 0 52 38"><path d="M4 30L26 8l22 22z" fill="currentColor" opacity=".45"/><path d="M8 26L26 8l18 18-4 0-2 5-2-5-6 0-2 6-2-6-6 0-2 4-2-4z" fill="#fff" stroke="currentColor" stroke-width="1"/></svg>',
+shingles:'<svg viewBox="0 0 52 38"><path d="M4 30L26 8l22 22z" fill="currentColor" opacity=".35"/><path d="M12 26a3 3 0 006 0a3 3 0 006 0a3 3 0 006 0a3 3 0 006 0a3 3 0 006 0M18 20a3 3 0 006 0a3 3 0 006 0a3 3 0 006 0M23 14a3 3 0 006 0" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+pnone:'<svg viewBox="0 0 52 38"><path d="M6 30h40" stroke="currentColor" stroke-width="2.2" opacity=".5"/><path d="M20 12l12 12M32 12L20 24" stroke="currentColor" stroke-width="2.2"/></svg>',
+pstones:'<svg viewBox="0 0 52 38"><path d="M22 4h8l8 30H14z" fill="currentColor" opacity=".12"/><ellipse cx="26" cy="8" rx="3" ry="2" fill="#5b3a22"/><ellipse cx="24" cy="15" rx="4" ry="2.5" fill="#5b3a22"/><ellipse cx="28" cy="23" rx="5" ry="3" fill="#5b3a22"/><ellipse cx="24" cy="31" rx="6" ry="3" fill="#5b3a22"/></svg>',
+pcandy:'<svg viewBox="0 0 52 38"><path d="M22 4h8l8 30H14z" fill="currentColor" opacity=".12"/><g><circle cx="24" cy="9" r="2" fill="#d7263d"/><circle cx="28" cy="9" r="2" fill="#2a9d8f"/><circle cx="23" cy="16" r="2.4" fill="#f2c14e"/><circle cx="29" cy="16" r="2.4" fill="#457b9d"/><circle cx="21" cy="24" r="2.8" fill="#2a9d8f"/><circle cx="27" cy="24" r="2.8" fill="#d7263d"/><circle cx="33" cy="24" r="2.8" fill="#f2c14e"/><circle cx="19" cy="31" r="3" fill="#457b9d"/><circle cx="26" cy="31" r="3" fill="#f2c14e"/><circle cx="33" cy="31" r="3" fill="#d7263d"/></g></svg>',
+pslabs:'<svg viewBox="0 0 52 38"><path d="M22 4h8l8 30H14z" fill="currentColor" opacity=".12"/><rect x="22" y="6" width="7" height="4" rx="1.5" fill="currentColor"/><rect x="22" y="13" width="9" height="5" rx="2" fill="currentColor"/><rect x="19" y="21" width="11" height="5" rx="2" fill="currentColor"/><rect x="20" y="29" width="13" height="5" rx="2" fill="currentColor"/></svg>',
+pgravel:'<svg viewBox="0 0 52 38"><path d="M22 4h8l8 30H14z" fill="#d9b77e"/><g fill="#a07a44"><circle cx="25" cy="9" r="1"/><circle cx="28" cy="14" r="1.2"/><circle cx="22" cy="19" r="1.2"/><circle cx="30" cy="22" r="1.3"/><circle cx="25" cy="26" r="1.4"/><circle cx="19" cy="31" r="1.4"/><circle cx="33" cy="30" r="1.5"/></g></svg>',
+wplain:'<svg viewBox="0 0 52 38"><rect x="8" y="6" width="36" height="26" rx="2" fill="currentColor" opacity=".55"/></svg>',
+wbricks:'<svg viewBox="0 0 52 38"><rect x="8" y="6" width="36" height="26" rx="2" fill="currentColor" opacity=".55"/><path d="M8 12.5h36M8 19h36M8 25.5h36M20 6v6.5M32 6v6.5M14 12.5V19M26 12.5V19M38 12.5V19M20 19v6.5M32 19v6.5M14 25.5V32M26 25.5V32M38 25.5V32" stroke="#fff" stroke-width="1.4"/></svg>',
+wtimber:'<svg viewBox="0 0 52 38"><rect x="8" y="6" width="36" height="26" rx="2" fill="currentColor" opacity=".55"/><path d="M9 7h34v24H9zM26 7v24M9 19h34M9 31l17-12M43 31L26 19M9 7l17 12" fill="none" stroke="#fff" stroke-width="1.6"/></svg>',
+wlogs:'<svg viewBox="0 0 52 38"><g fill="currentColor" opacity=".7"><rect x="8" y="6" width="36" height="5.5" rx="2.7"/><rect x="8" y="12.8" width="36" height="5.5" rx="2.7"/><rect x="8" y="19.6" width="36" height="5.5" rx="2.7"/><rect x="8" y="26.4" width="36" height="5.5" rx="2.7"/></g></svg>',
+candy:'<svg viewBox="0 0 52 38"><path d="M4 30L26 8l22 22z" fill="currentColor" opacity=".35"/><circle cx="18" cy="25" r="2.6" fill="#d7263d"/><circle cx="26" cy="25" r="2.6" fill="#2a9d8f"/><circle cx="34" cy="25" r="2.6" fill="#f2c14e"/><circle cx="22" cy="18" r="2.6" fill="#457b9d"/><circle cx="30" cy="18" r="2.6" fill="#d7263d"/><circle cx="26" cy="12" r="2.4" fill="#f2c14e"/></svg>'};
+const PAL={classic:{n:'Classic',c:['#d7263d','#ffffff','#f2c14e','#2e8b57'],sh:'#c41e3a',tree:'#2f7d4a',glass:['#e63946','#f4a261','#ffd166']},pastel:{n:'Pastel',c:['#f7a1c4','#a0e7e5','#fbe7a1','#b4a7f5'],sh:'#8fc9d9',tree:'#7fc8a9',glass:['#f7a1c4','#a0e7e5','#fbe7a1']},rainbow:{n:'Rainbow',c:['#e63946','#f77f00','#fcbf49','#2a9d8f','#457b9d','#9b5de5'],sh:'#2a9d8f',tree:'#2a9d8f',glass:['#e63946','#fcbf49','#457b9d','#2a9d8f']},frost:{n:'Frosty',c:['#cfe8ff','#ffffff','#8ecae6','#5aa9e6'],sh:'#5aa9e6',tree:'#3d7ea6',glass:['#8ecae6','#bde0fe','#e0f2ff']}};
+const sliders={W:{l:'Width at the front',min:60,max:190,step:5,u:'mm'},D:{l:'Depth front to back',min:60,max:250,step:5,u:'mm'},H:{l:'Wall height',min:40,max:180,step:5,u:'mm'},pitch:{l:'Roof steepness',min:25,max:60,step:1,u:'°'},eave:{l:'Roof overhang at the sides',min:0,max:25,step:1,u:'mm'},gable:{l:'Roof overhang front and back',min:0,max:25,step:1,u:'mm'},t:{l:'Dough thickness',min:4,max:8,step:.5,u:'mm'},doorW:{l:'Door width',min:20,max:60,step:2,u:'mm'},doorH:{l:'Door height',min:30,max:100,step:2,u:'mm'},winW:{l:'Window size',min:14,max:40,step:2,u:'mm'}};
+const spec=k=>k==='pitch'?{...sliders.pitch,min:PITCH[S.style][0],max:PITCH[S.style][1]}:sliders[k];
+const STRUCT=['W','D','H','pitch','eave','gable'];
+const cards=(k,o)=>`<div class="cards" role="group">${o.map(([v,l,i])=>`<button type="button" class="card" data-k="${k}" data-v="${v}" aria-pressed="false">${ic[i||v]||''}${l}</button>`).join('')}</div>`;
+const seg=(k,o)=>`<div class="seg" role="group">${o.map(([v,l])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="false">${l}</button>`).join('')}</div>`;
+const sl=k=>`<div class="sl" id="w-${k}"><label class="lab" for="c-${k}"><span>${sliders[k].l}</span><output id="o-${k}"></output></label><input type="range" id="c-${k}" data-k="${k}"><div class="lim" id="l-${k}"></div></div>`;
+const tg=(k,l,d)=>`<label class="tg" id="w-${k}"><input type="checkbox" id="c-${k}" data-k="${k}"><span>${l}${d?`<small>${d}</small>`:''}</span></label>`;
+const q=(t,inner,id)=>`<div${id?` id="${id}"`:''}><div class="q">${t}</div>${inner}</div>`;
+$('#opts').innerHTML=`
+<div class="sec"><h2>Building style</h2>${cards('style',[['cottage','Cottage'],['aframe','A-frame cabin'],['leanto','Lean-to cabin']])}</div>
+<div class="sec"><h2>Size</h2><div class="pre"><button class="btn" type="button" data-pre=".8">Small</button><button class="btn" type="button" data-pre="1">Classic</button><button class="btn" type="button" data-pre="1.2">Large</button></div>
+${STRUCT.map(sl).join('')}${sl('t')}<p class="note" style="margin:4px 0 0">Hatched track = too big for one A4 page. Liam argued with the printer about this; the printer won. 5 mm dough is the sweet spot for beginners.</p></div>
+<div class="sec"><h2>Door</h2>${cards('door',[['none','No door'],['square','Square'],['arched','Arched']])}<div id="doorx">${sl('doorW')}${sl('doorH')}${tg('ajar','Bake the door and fix it ajar','Looks welcoming and lets light out. Off: fixed shut.')}</div></div>
+<div class="sec"><h2>Windows</h2>${cards('win',[['square','Square','wsquare'],['four','Four-pane'],['arched','Arched','warched'],['round','Round']])}${sl('winW')}
+<div class="row">${q('Front',seg('frontWin',[[0,'None'],[2,'Pair']]))}${q('Each side',seg('sideWin',[[0,'0'],[1,'1'],[2,'2'],[3,'3']]),'w-sideWin')}${q('Back',seg('backWin',[[0,'0'],[1,'1'],[2,'2']]))}</div>${tg('gableWin','Round window high in the gable','')}</div>
+<div class="sec"><h2>Add-ons</h2>${tg('chimney','Chimney','Four small pieces built as a box, then set on the roof.')}<div id="w-chimSize" style="margin:0 0 6px 58px">${seg('chimSize',[['s','Small'],['m','Medium'],['l','Large']])}</div>
+${tg('canopy','Door canopy','A little roof over the door on candy-cane posts.')}${tg('shutters','Window shutters','Iced in your candy colour.')}${tg('sign','Name sign above the door','')}<div id="w-signText" style="margin:0 0 8px 58px"><input class="txt" id="c-signText" data-k="signText" maxlength="18" aria-label="Sign text"></div>
+<div class="row">${q('Fence sections',seg('fence',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]))}${q('Slot-together trees',seg('trees',[[0,'0'],[1,'1'],[2,'2'],[3,'3']]))}</div></div>
+<div class="sec"><h2>Additional features</h2>
+<div class="row">${q('Gingerbread men',seg('gman',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]))}${q('Reindeer',seg('deer',[[0,'0'],[1,'1'],[2,'2']]))}</div>
+${q('Santa',seg('santa',[['none','No Santa'],['door','By the door'],['roof','On the roof']]))}
+<div id="w-path"><div class="q">Path from the front door</div>${cards('path',[['none','No path','pnone'],['stones','Choc stones','pstones'],['candy','Candy mosaic','pcandy'],['slabs','Gingerbread slabs','pslabs'],['gravel','Biscuit gravel','pgravel']])}${tg('edging','Candy-cane edging','Mini candy canes standing along both sides of the path.')}</div>
+<div class="q">Walls</div>${cards('wall',[['plain','Plain','wplain'],['bricks','Piped bricks','wbricks'],['timber','Timber frame','wtimber'],['logs','Log cabin','wlogs']])}
+<div class="row">${q('Marshmallow snowmen',seg('snowmen',[[0,'0'],[1,'1'],[2,'2']]))}${q('Ice-cream-cone trees',seg('cones',[[0,'0'],[1,'1'],[2,'2'],[3,'3']]))}</div>
+${tg('clights','Candy fairy lights','A row of coloured sweets along the roof edge.')}${tg('wreath','Wreath on the door','A ring of green icing dotted with red sugar pearls.')}${tg('dust','Icing-sugar snow over everything','Sieved over the finished scene at the very end.')}</div>
+<div class="sec"><h2>Clever extras</h2>${tg('stained','Stained-glass windows','Crushed boiled sweets melt into the window holes in the oven.')}${tg('tealight','Tea-light opening at the back','An arch to slide in an LED tea light so the windows glow.')}</div>
+<div class="sec"><h2>Look of the model</h2><div class="q">Roof finish</div>${cards('roof',[['snow','Snowy'],['shingles','Shingles'],['candy','Candy rows'],['plain','Plain']])}
+<div class="q">Candy colours</div><div class="cards" role="group">${Object.entries(PAL).map(([k,p])=>`<button type="button" class="card" data-k="palette" data-v="${k}" aria-pressed="false"><span class="sw">${p.c.map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.n}</button>`).join('')}</div>
+${tg('trim','Piped icing trim','Corner lines, window frames, icicles and gumdrops.')}${tg('snow','Snowy board','')}</div>`;
+
+function clampAll(changed){for(const k of STRUCT){const sp=spec(k);S[k]=Math.min(sp.max,Math.max(sp.min,S[k]))}
+  if(changed&&STRUCT.includes(changed)&&!structOK(S))S[changed]=limit(changed);
+  let g=0;while(!structOK(S)&&g++<200){for(const k of['W','D','H','eave','gable','pitch']){const sp=spec(k);if(S[k]>sp.min){S[k]-=sp.step;break}}}}
+function limit(k){const sp=spec(k),n=Math.round((sp.max-sp.min)/sp.step),T=i=>structOK({...S,[k]:sp.min+i*sp.step});if(T(n))return sp.max;if(!T(0))return sp.min;let a=0,b=n;while(b-a>1){const m=(a+b)>>1;if(T(m))a=m;else b=m}return+(sp.min+a*sp.step).toFixed(2)}
+function sync(){
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(String(S[b.dataset.k])===b.dataset.v)));
+  for(const k in sliders){const el=$('#c-'+k),sp=spec(k);el.min=sp.min;el.max=sp.max;el.step=sp.step;el.value=S[k];
+    const lim=STRUCT.includes(k)?limit(k):sp.max,pc=v=>((v-sp.min)/(sp.max-sp.min)*100).toFixed(1)+'%';
+    el.style.setProperty('--v',pc(S[k]));el.style.setProperty('--l',pc(lim));$('#o-'+k).textContent=`${S[k]} ${sp.u}`;
+    $('#l-'+k).textContent=STRUCT.includes(k)&&S[k]>=lim&&lim<sp.max?'At the A4 limit for the largest piece':''}
+  for(const k of['ajar','gableWin','chimney','canopy','shutters','sign','stained','tealight','trim','snow','edging','clights','wreath','dust'])$('#c-'+k).checked=!!S[k];
+  $('#c-signText').value=S.signText;
+  const af=S.style==='aframe';$('#w-H').hidden=af;$('#w-eave').hidden=af;$('#w-sideWin').hidden=af;$('#w-gableWin').hidden=S.style==='leanto';
+  $('#doorx').hidden=S.door==='none';$('#w-chimSize').hidden=!S.chimney;$('#w-signText').hidden=!S.sign;$('#w-path').hidden=S.door==='none';$('#w-edging').hidden=S.path==='none';$('#w-wreath').hidden=S.door==='none';}
+$('#opts').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){const k=b.dataset.k,v=b.dataset.v;const num=['frontWin','sideWin','backWin','fence','trees','gman','deer','snowmen','cones'].includes(k);
+  if(k==='style'&&S.style!==v){S={...S,...STYLE_DEF[v],style:v}}else S[k]=num?+v:v;clampAll();update();return}
+  const p=e.target.closest('[data-pre]');if(p){const f=+p.dataset.pre,d=STYLE_DEF[S.style];for(const k of['W','D','H']){const sp=spec(k);S[k]=Math.round(d[k]*f/sp.step)*sp.step}S.pitch=d.pitch;clampAll();update()}});
+$('#opts').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;if(el.type==='range')S[k]=+el.value;else if(el.type==='checkbox')S[k]=el.checked;else S[k]=el.value;clampAll(k);update(el.type==='range')});
+$('#reset').addEventListener('click',()=>{S={...DEF};update()});
+
+/* ---------- renderers ---------- */
+let M,K,PAGES,tmr;
+function sheetSVG(pg,i,n){const it=pg.items;let o=`<svg viewBox="0 0 210 297" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A4 template page ${i+1}"><defs><pattern id="h${i}" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="#bbb" stroke-width=".8"/></pattern></defs>
+<text x="12" y="12" font-size="4.2" font-weight="700" font-family="Helvetica,Arial,sans-serif" fill="#222">Liam’s gingerbread house · cutting templates</text><text x="198" y="12" font-size="3.4" text-anchor="end" font-family="Helvetica,Arial,sans-serif" fill="#222">Page ${i+1} of ${n}</text>
+<text x="12" y="17" font-size="2.8" font-family="Helvetica,Arial,sans-serif" fill="#555">Cut on solid lines · shaded = cut out · dough ${S.t} mm</text>`;
+  for(const t of it){const path=p=>'M'+itemPoly(t,p).map(q=>q[0].toFixed(2)+' '+q[1].toFixed(2)).join('L')+'Z';o+=`<path d="${path(t.p.pts)}" fill="#fdf6ee" stroke="#111" stroke-width=".4"/>`;for(const h of t.p.holes)o+=`<path d="${path(h)}" fill="url(#h${i})" stroke="#111" stroke-width=".35"/>`;
+    const cx=12+t.x+t.bw/2,y=22+t.y+t.h,[a,b]=label(t.p);o+=`<text x="${cx}" y="${y+3.6}" font-size="3" font-weight="700" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" fill="#111">${esc(a)}</text><text x="${cx}" y="${y+7.4}" font-size="2.6" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" fill="#444">${esc(b)}</text>`}
+  o+=`<path d="M12 287h50M12 285v4${[1,2,3,4].map(k=>`M${12+k*10} 286v2`).join('')}M62 285v4" stroke="#111" stroke-width=".4" fill="none"/><text x="66" y="288.2" font-size="2.6" font-family="Helvetica,Arial,sans-serif" fill="#444">This bar must measure exactly 5 cm. If not, print again at 100% / Actual size.</text></svg>`;return o}
+function renderSlow(){
+  PAGES=pack(M.P);$('#pages').innerHTML=PAGES.map((pg,i)=>`<div class="pg"><figure>${sheetSVG(pg,i,PAGES.length)}<figcaption>Page ${i+1}: ${pg.items.map(t=>esc(t.p.name)).join(', ')}</figcaption></figure></div>`).join('');
+  const ing=(rows)=>`<table class="ing">${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}<i>${esc(r[2])}</i></td></tr>`).join('')}</table>`;
+  $('#dough').innerHTML=`<h3>Gingerbread dough</h3><p class="sub">${frac(K.b)} batch${K.b>1?'es':''}, about ${(K.b).toFixed(1).replace('.0','')} kg dough. Your pieces need about ${Math.round(K.mass/10)*10} g including scraps.</p>${ing(K.dough)}<ol class="meth"><li>Warm butter, sugar and syrup until the sugar melts; cool 5 min.</li><li>Mix flour, spice, soda and salt. Add the warm mix and egg, knead smooth.</li><li>Wrap and chill 1 hour or more. Rest 10 min at room temperature before rolling.</li></ol>`;
+  $('#icing').innerHTML=`<h3>Royal icing</h3><p class="sub">${frac(K.ib)} batch${K.ib>1?'es':''}: one for building, the rest for decorating, and a little for licking the spoon. Make it fresh each day.</p>${ing(K.icing)}<ol class="meth"><li>Beat egg white and lemon juice until frothy.</li><li>Add the icing sugar a spoon at a time, then beat 5 minutes.</li><li>Building: stiff like toothpaste. Decorating: add drops of water until it flows slowly.</li><li>Keep the bowl under a damp towel.</li></ol><p class="sub" style="margin-top:12px">Bake at 180 °C top and bottom heat (160 °C fan), ${K.bt} min for ${S.t} mm dough. Expect ${K.trays} tray${K.trays>1?'s':''}.</p>`;
+  $('#shop').innerHTML=`<h3>Shopping list</h3><p class="sub">German names in grey, for when you’re standing in the Rewe baking aisle looking lost.</p>${K.shop.map(([g,rows])=>`<h4>${esc(g)}</h4>${rows.map(r=>`<label><input type="checkbox"><span><b>${esc(r[0])}</b> ${esc(r[1])}${r[2]?` <i class="note">${esc(r[2])}</i>`:''}</span></label>`).join('')}`).join('')}`;
+  $('#plansub').textContent='Spread over three days, because gingerbread, like Liam before his first coffee, needs time to set. Rushing it is how roofs end up on the floor.';
+  $('#plan').innerHTML=steps(S,M,K).map(([d,l])=>`<div class="day"><h3>${esc(d)}</h3><ol>${l.map(([a,b])=>`<li><b>${esc(a)}</b>${esc(b)}</li>`).join('')}</ol></div>`).join('');
+  $('#cutlist').innerHTML=`<thead><tr><th>Piece</th><th class="n" style="text-align:right">Cut</th><th class="n" style="text-align:right">Size (mm)</th><th>Note</th></tr></thead><tbody>${M.P.map(p=>{const b=bbox(p.pts);return`<tr><td>${esc(p.name)}</td><td class="n">${p.qty}</td><td class="n">${r1(b.w)} × ${r1(b.h)}</td><td>${esc(p.note||'')}</td></tr>`}).join('')}</tbody>`;
+  $('#kitsum').textContent=`For your ${({cottage:'cottage',aframe:'A-frame cabin',leanto:'lean-to cabin'})[S.style]}: ${M.count} pieces to cut from ${frac(K.b)} batch${K.b>1?'es':''} of dough, on ${PAGES.length} A4 page${PAGES.length>1?'s':''}.`;
+  $('#stats').innerHTML=[[`${M.count}`,'pieces to cut'],[`${PAGES.length}`,'A4 pages'],[`${frac(K.b)}`,'dough batches'],[`${frac(K.ib)}`,'icing batches'],[`${Math.round(S.W/10)}×${Math.round(S.D/10)}×${Math.round((M.X.dims.peak+S.t)/10)}`,'cm, w × d × h']].map(([a,b])=>`<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('');
+}
+function update(fast){sync();M=build(S);K=kit(S,M);save();
+  $('#warn').innerHTML=M.warn.map(w=>`<li>${esc(w)}</li>`).join('');
+  window.GB.on3d&&window.GB.on3d(M,S);
+  clearTimeout(tmr);if(fast)tmr=setTimeout(renderSlow,180);else renderSlow()}
+const toast=m=>{$('#toast').textContent=m};
+window.GB={fig,roundRect,get S(){return S},get M(){return M},get K(){return K},get PAGES(){return PAGES},PAL,itemPoly,label,steps,frac,bbox,toast,on3d:null,update};
+clampAll();update();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const GB=window.GB,stage=document.getElementById('stage');
+let ok=!!window.THREE;let renderer;
+if(ok){try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){ok=false}}
+if(!ok){document.getElementById('nogl').style.display='grid';stage.querySelector('.vbar').hidden=true}
+else{
+const V=(a,b,c)=>new THREE.Vector3(a,b,c);
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,2,6000);
+const hemi=new THREE.HemisphereLight(0xe4ecff,0x6b4a33,.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff4e6,.85);sun.position.set(-260,460,340);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:50,far:1400});sun.shadow.bias=-.0008;scene.add(sun);
+const glow=new THREE.PointLight(0xffb347,0,420,1.2);scene.add(glow);
+let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const tex=(draw,rx,ry,sz=256)=>{const c=document.createElement('canvas');c.width=c.height=sz;draw(c.getContext('2d'),sz);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/rx,1/ry);t.anisotropy=4;return t};
+const speck=(g,z,base,cols,n)=>{g.fillStyle=base;g.fillRect(0,0,z,z);seed=11;for(let i=0;i<n;i++){g.globalAlpha=.25+rnd()*.35;g.fillStyle=cols[i%cols.length];g.beginPath();g.arc(rnd()*z,rnd()*z,.6+rnd()*1.8,0,7);g.fill()}g.globalAlpha=1};
+const gingerT=tex((g,z)=>speck(g,z,'#b56d36',['#8c4f22','#cf8a4c','#9d5c2c'],900),55,55);
+const std=(o)=>new THREE.MeshStandardMaterial({roughness:.85,metalness:0,...o});
+const mat={ginger:std({map:gingerT}),edge:std({color:0x8a4e22}),icing:std({color:0xfbfbf8,roughness:.55}),board:std({color:0xf4f6fb,roughness:.9}),cake:std({color:0xd9c79a,roughness:.5,metalness:.3}),stone:std({color:0x9a8a7c})};
+const cache={};
+function roofMat(kind,pal){const key=kind+pal;if(cache[key])return cache[key];let m;const P=GB.PAL[pal].c;
+  if(kind==='snow')m=std({map:tex((g,z)=>speck(g,z,'#fbfcff',['#dfe6f2','#ffffff'],500),60,60),roughness:.6});
+  else if(kind==='shingles')m=std({map:tex((g,z)=>{g.fillStyle='#b56d36';g.fillRect(0,0,z,z);for(let r=0;r<3;r++)for(let i=-1;i<3;i++){const x=(i+(r%2?.5:0))*z/2+z/4,y=z-(r*z/2);g.beginPath();g.ellipse(x,y-z/4,z/4-3,z/3,0,0,Math.PI*2);g.fillStyle=r%2?'#ecd5aa':'#e6cb98';g.fill();g.strokeStyle='#b88a52';g.lineWidth=3;g.stroke()}},24,32)});
+  else if(kind==='candy')m=std({map:tex((g,z)=>{speck(g,z,'#b56d36',['#8c4f22','#cf8a4c'],300);g.fillStyle='#fbfbf8';g.fillRect(0,z*.92,z,z*.08);[[.25,.45],[.75,.45]].forEach(([x,y],i)=>{g.fillStyle=P[i%P.length];g.beginPath();g.arc(x*z,y*z,z*.17,0,7);g.fill();g.fillStyle='#ffffff55';g.beginPath();g.arc(x*z-z*.05,y*z-z*.05,z*.05,0,7);g.fill()})},30,15)});
+  else m=mat.ginger;
+  return cache[key]=m}
+function wallMat(kind){const key='w'+kind;if(cache[key])return cache[key];let m=mat.ginger;
+  if(kind==='bricks')m=std({map:tex((g,z)=>{speck(g,z,'#b56d36',['#8c4f22','#cf8a4c'],260);g.fillStyle='#fbfbf8';const h=z/2,l=z*.03;for(let r=0;r<2;r++){g.fillRect(0,r*h,z,l*2);for(const x of r?[z/2]:[0,z])g.fillRect(x-l,r*h,l*2,h)}},20,11)});
+  if(kind==='timber')m=std({map:tex((g,z)=>{speck(g,z,'#b56d36',['#8c4f22','#cf8a4c'],400);g.strokeStyle='#fbfbf8';g.lineWidth=z*.045;g.lineCap='round';g.strokeRect(0,0,z,z);g.beginPath();g.moveTo(z/2,0);g.lineTo(z/2,z);g.moveTo(0,z/2);g.lineTo(z,z/2);g.moveTo(0,z);g.lineTo(z/2,z/2);g.lineTo(z,z);g.stroke()},38,38)});
+  if(kind==='logs')m=std({map:tex((g,z)=>{const gr=g.createLinearGradient(0,0,0,z);gr.addColorStop(0,'#7a4119');gr.addColorStop(.25,'#b56d36');gr.addColorStop(.6,'#c3793e');gr.addColorStop(.92,'#8a4b1e');gr.addColorStop(1,'#fbfbf8');g.fillStyle=gr;g.fillRect(0,0,z,z)},40,8)});
+  return cache[key]=m}
+function decoMat(kind,palKey){const key='d'+kind+palKey;if(cache[key])return cache[key];const pal=GB.PAL[palKey],f=GB.fig(kind),bb=GB.bbox(f.pts),sc=360/Math.max(bb.w,bb.h);
+  const c=document.createElement('canvas');c.width=Math.ceil(bb.w*sc);c.height=Math.ceil(bb.h*sc);const g=c.getContext('2d');
+  g.fillStyle='#b56d36';g.fillRect(0,0,c.width,c.height);seed=21;for(let i=0;i<300;i++){g.globalAlpha=.3;g.fillStyle=i%2?'#8c4f22':'#cf8a4c';g.beginPath();g.arc(rnd()*c.width,rnd()*c.height,1+rnd()*2,0,7);g.fill()}g.globalAlpha=1;
+  const P=(x,y)=>{const q=f.tr([x,y]);return[(q[0]-bb.x0)*sc,(bb.y1-q[1])*sc]},Rr=r=>r*f.k*sc,Wt='#fbfbf8';
+  const dot=(x,y,r,col)=>{const[p,q]=P(x,y);g.fillStyle=col;g.beginPath();g.arc(p,q,Rr(r),0,7);g.fill()};
+  const line=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=Rr(w);g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach(([x,y],i)=>{const[p,q]=P(x,y);i?g.lineTo(p,q):g.moveTo(p,q)});g.stroke()};
+  const box=(x0,y0,x1,y1,col)=>{const[a,b]=P(x0,y1),[c2,d2]=P(x1,y0);g.fillStyle=col;g.fillRect(a,b,c2-a,d2-b)};
+  const ell=(x,y,rx,ry,col)=>{const[p,q]=P(x,y);g.fillStyle=col;g.beginPath();g.ellipse(p,q,Rr(rx),Rr(ry),0,0,7);g.fill()};
+  const bc=pal.c.filter(x=>x!=='#ffffff');
+  if(kind==='gman'){dot(-3.2,47.5,1.5,Wt);dot(3.2,47.5,1.5,Wt);const sm=[];for(let i=0;i<=8;i++){const a=Math.PI*(1.18+.64*i/8);sm.push([3.8*Math.cos(a),45+3.8*Math.sin(a)])}line(sm,Wt,1);
+    [31,25.5,20].forEach((y,i)=>dot(0,y,1.9,bc[i%bc.length]));for(const sx of[-1,1]){line([[sx*18.5,27],[sx*20,29],[sx*18.5,31],[sx*20,33],[sx*18.5,35]],Wt,.8);line([[sx*4,7.5],[sx*6,9.5],[sx*8,7.5],[sx*10,9.5],[sx*12,7.5]],Wt,.8)}}
+  if(kind==='deer'){dot(57.5,41.5,1.3,'#2a1a10');dot(66,40.5,2.6,'#d7263d');line([[43,24],[48,35]],Wt,1.8);dot(45.5,29,1.8,'#f2c14e');dot(2.4,31.5,1.6,Wt);line([[7,2],[13,2]],'#2a1a10',1.6);line([[36,2],[43,2]],'#2a1a10',1.6);[[20,28],[28,26],[24,21],[32,30]].forEach(([x,y])=>dot(x,y,.9,Wt))}
+  if(kind==='santa'){box(-25,0,25,80,'#c8102e');box(-25,0,25,5.5,'#2a1a10');box(-18,5,18,8,Wt);box(-25,18.5,25,22.5,'#2a1a10');box(-3,18,3,23,'#f2c14e');box(-1.6,8,1.6,18.5,Wt);box(-1.6,22.5,1.6,40,Wt);
+    ell(0,44,11.5,9,Wt);dot(0,50.5,6,'#f3c9a5');dot(-2.3,51.6,.9,'#2a1a10');dot(2.3,51.6,.9,'#2a1a10');ell(-2.6,48.3,2.6,1.3,Wt);ell(2.6,48.3,2.6,1.3,Wt);dot(0,49.6,1.2,'#e89a8a');box(-14,52.5,14,57.5,Wt);dot(0,70,4.6,Wt);dot(-20,32.5,3.4,'#2a1a10');dot(20,32.5,3.4,'#2a1a10')}
+  const t2=new THREE.CanvasTexture(c);t2.repeat.set(1/bb.w,1/bb.h);t2.offset.set(-bb.x0/bb.w,-bb.y0/bb.h);t2.anisotropy=4;return cache[key]=std({map:t2,roughness:.7})}
+const brick=std({map:tex((g,z)=>{g.fillStyle='#a5602c';g.fillRect(0,0,z,z);g.fillStyle='#f6f2ea';const h=z/2;for(let r=0;r<2;r++){g.fillRect(0,r*h,z,6);for(const x of r?[z/2]:[0,z])g.fillRect(x-3,r*h,6,h)}},20,10)});
+const colMat={};const cm=(c,o)=>colMat[c+JSON.stringify(o||{})]||(colMat[c+JSON.stringify(o||{})]=std({color:c,roughness:.5,...o}));
+const stripes=std({map:tex((g,z)=>{g.fillStyle='#fff';g.fillRect(0,0,z,z);g.fillStyle='#d7263d';for(let i=-2;i<4;i++){g.beginPath();g.moveTo(i*z/2,0);g.lineTo(i*z/2+z/4,0);g.lineTo(i*z/2+z/4+z/2,z);g.lineTo(i*z/2+z/2,z);g.fill()}},1,1,128)});
+stripes.map.repeat.set(2,6);
+const root=new THREE.Group();scene.add(root);
+const vec=a=>V(a[0],a[1],a[2]);
+const tf=(b,x,y,z)=>vec(b.o).addScaledVector(vec(b.x),x).addScaledVector(vec(b.y),y).addScaledVector(vec(b.z),z);
+const shapeOf=(pts,holes=[])=>{const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));for(const h of holes)s.holes.push(new THREE.Path(h.map(p=>new THREE.Vector2(p[0],p[1]))));return s};
+function place(geo,mats,b,off,shadow=true){const m=new THREE.Mesh(geo,mats);const mx=new THREE.Matrix4().makeBasis(vec(b.x),vec(b.y),vec(b.z));const o=vec(b.o).add(off||V(0,0,0));mx.setPosition(o);m.matrixAutoUpdate=false;m.matrix.copy(mx);m.castShadow=shadow;m.receiveShadow=true;root.add(m);return m}
+const ext=(pts,holes,d)=>new THREE.ExtrudeGeometry(shapeOf(pts,holes),{depth:d,bevelEnabled:false,curveSegments:6});
+function rod(a,b,r,m){const len=a.distanceTo(b);if(len<.1)return;const g=new THREE.CylinderGeometry(r,r,len,8,1);const o=new THREE.Mesh(g,m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());o.castShadow=true;root.add(o)}
+function tube(points,closed,r,m){const path=new THREE.CurvePath();const n=points.length;for(let i=0;i<(closed?n:n-1);i++)path.add(new THREE.LineCurve3(points[i],points[(i+1)%n]));const g=new THREE.TubeGeometry(path,Math.max(8,n*3),r,6,closed);const o=new THREE.Mesh(g,m);o.castShadow=true;root.add(o)}
+const signTex=(text,w,h)=>{const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const g=c.getContext('2d');g.fillStyle='#b56d36';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#fbfbf8';g.lineWidth=8;g.strokeRect(14,14,c.width-28,c.height-28);g.fillStyle='#fbfbf8';let fs=c.height*.5;g.font=`600 ${fs}px Fredoka, sans-serif`;while(g.measureText(text).width>c.width-60&&fs>10){fs-=2;g.font=`600 ${fs}px Fredoka, sans-serif`}g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,c.height/2+2);const t=new THREE.CanvasTexture(c);t.repeat.set(1/w,1/h);return t};
+let EX=0,lightsOn=false,dims={W:120,D:150,peak:150},last=null;
+function clear(){for(const o of[...root.children]){root.remove(o);o.geometry&&o.geometry.dispose()}}
+function draw(Md,s){last=[Md,s];clear();const X=Md.X,d=X.dims,t=s.t,pal=GB.PAL[s.palette];dims=d;const ex=EX*45;
+  const offOf=b=>vec(b.z).multiplyScalar(ex).add(V(0,b.y[1]<.99?ex*.6:0,0));
+  const mats={wall:[wallMat(s.wall),mat.edge],plain:[mat.ginger,mat.edge],gman:[decoMat('gman',s.palette),mat.edge],deer:[decoMat('deer',s.palette),mat.edge],santa:[decoMat('santa',s.palette),mat.edge],roof:[roofMat(s.roof,s.palette),s.roof==='snow'?mat.icing:mat.edge],tree:[cm(pal.tree),mat.edge]};
+  for(const p of Md.P){if(!p.place.length)continue;const g=ext(p.pts,p.holes,t);for(const pl of p.place){const off=p.yard?V(0,0,0):offOf(pl.b);place(g,mats[p.mat],pl.b,off)}}
+  const fOff=offOf(X.B.front);
+  if(X.door){const g=ext(X.door.prof,[],t);g.translate(-X.door.x0,0,-t);const m=new THREE.Mesh(g,[mat.ginger,mat.edge]);m.position.copy(tf(X.B.front,X.door.x0,0,t)).add(fOff);m.rotation.y=s.ajar?-1.05:0;m.castShadow=true;root.add(m);
+    if(s.wreath){const gw=new THREE.Group();gw.position.copy(m.position);gw.rotation.y=m.rotation.y;root.add(gw);const wr=Math.min(7,X.door.w*.22),wy=X.door.h*.62;const w=new THREE.Mesh(new THREE.TorusGeometry(wr,1.9,8,28),cm('#2f7d4a'));w.position.set(X.door.w/2,wy,1.6);gw.add(w);for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const bb=new THREE.Mesh(new THREE.SphereGeometry(1,6,5),cm('#d7263d'));bb.position.set(X.door.w/2+wr*Math.cos(a),wy+wr*Math.sin(a),3.4);gw.add(bb)}}
+    if(s.trim){const pts=X.door.prof.map(p=>V(p[0]-X.door.x0,p[1],.8));const gp=new THREE.Group();gp.position.copy(m.position);gp.rotation.y=m.rotation.y;root.add(gp);const path=new THREE.CurvePath();for(let i=0;i<pts.length-1;i++)path.add(new THREE.LineCurve3(pts[i],pts[i+1]));const o=new THREE.Mesh(new THREE.TubeGeometry(path,pts.length*3,1.4,6,false),mat.icing);gp.add(o);
+      const kn=new THREE.Mesh(new THREE.SphereGeometry(2.4,10,8),cm(pal.c[0]));kn.position.set(X.door.w-6,X.door.h*.45,2);gp.add(kn)}}
+  for(const sh of X.shutters){const b={o:tf(sh.b,sh.x0,sh.y0,t).toArray(),x:sh.b.x,y:sh.b.y,z:sh.b.z};place(ext([[0,0],[sh.w,0],[sh.w,sh.h],[0,sh.h]],[],2.5),cm(pal.sh),b,offOf(sh.b))}
+  if(X.sign){const b={o:tf(X.B.front,X.sign.x0,X.sign.y0,t).toArray(),x:[1,0,0],y:[0,1,0],z:[0,0,1]};const tx=signTex(X.sign.text,X.sign.w,X.sign.h);place(ext([[0,0],[X.sign.w,0],[X.sign.w,X.sign.h],[0,X.sign.h]],[],3),[std({map:tx}),mat.edge],b,fOff)}
+  if(X.canopy){const a=rad(22),c=X.canopy,yh=c.y;const b={o:tf(X.B.front,c.x0+c.w,yh,t).toArray(),x:[-1,0,0],y:[0,-Math.sin(a),Math.cos(a)],z:[0,Math.cos(a),Math.sin(a)]};place(ext([[0,0],[c.w,0],[c.w,c.d],[0,c.d]],[],t),mats.roof,b,fOff);
+    if(EX<.02)for(const sx of[c.x0+4,c.x0+c.w-4]){const top=tf(X.B.front,sx,yh-c.d*Math.sin(a)-1,t+c.d*Math.cos(a)-4);rod(V(top.x,0,top.z),top,2.4,stripes)}}
+  for(const pn of X.panes){const lit=lightsOn,st=s.stained;if(!st&&!lit)continue;const g=new THREE.ShapeGeometry(shapeOf(pn.pts));const col=st?pal.glass[Math.abs(Math.round(pn.pts[0][0]*7+pn.pts[0][1]*3))%pal.glass.length]:'#ffcf73';
+    const m=std({color:col,transparent:true,opacity:st?.82:.95,emissive:new THREE.Color(lit?(st?col:'#ffb347'):'#000'),emissiveIntensity:lit?.9:0,side:THREE.DoubleSide,roughness:.2});place(g,m,{o:tf(pn.b,0,0,t*.5).toArray(),x:pn.b.x,y:pn.b.y,z:pn.b.z},offOf(pn.b),false)}
+  if(X.chim){const c=X.chim,rb=X.roofB[0],sh=new THREE.Shape([[c.u,c.yu-4],[c.d,c.yd-4],[c.d,c.top],[c.u,c.top]].map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:c.cw,bevelEnabled:false});const m=new THREE.Mesh(g,brick);m.position.set(0,0,c.zc-c.cw/2).add(offOf(rb));m.castShadow=true;root.add(m);
+    if(s.trim||s.roof==='snow'){const cap=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(c.d-c.u)+5,4,c.cw+5),mat.icing);cap.position.set((c.u+c.d)/2,c.top+1.5,c.zc).add(offOf(rb));root.add(cap)}}
+  /* trim */
+  if(EX<.02&&s.trim){const R=d.R,hw=d.W/2,ic=mat.icing;
+    if(d.st!=='aframe'){for(const[x,z]of[[-hw,d.D/2],[hw,d.D/2],[-hw,-d.D/2],[hw,-d.D/2]]){const h=d.st==='leanto'&&x>0?d.H2:d.H;rod(V(x,0,z),V(x,h,z),1.6,ic)}}
+    for(const f of X.frames){if(f.open)continue;tube(f.pts.map(p=>tf(f.b,p[0],p[1],t+.6)),true,1.3,ic)}
+    for(const b of X.roofB){const S=X.roofS;tube([tf(b,0,0,t+.5),tf(b,R,0,t+.5)],false,1.8,ic);tube([tf(b,0,0,t+.5),tf(b,0,S,t+.5)],false,1.6,ic);tube([tf(b,R,0,t+.5),tf(b,R,S,t+.5)],false,1.6,ic);
+      if(d.st!=='aframe'){seed=5;for(let z=4;z<R-3;z+=8+rnd()*4){const len=5+rnd()*10,p=tf(b,z,0,t*.5);const cn=new THREE.Mesh(new THREE.ConeGeometry(1.8,len,6),ic);cn.rotation.x=Math.PI;cn.position.set(p.x,p.y-len/2,p.z);root.add(cn)}}}
+    if(d.st!=='leanto'){const y=d.peak+t/d.cs;tube([V(0,y,-R/2),V(0,y,R/2)],false,2.6,ic);for(let z=-R/2+10,i=0;z<R/2-6;z+=18,i++){const g=new THREE.Mesh(new THREE.SphereGeometry(4.6,14,10),cm(pal.c[i%pal.c.length]));g.scale.y=.8;g.position.set(0,y+3,z);g.castShadow=true;root.add(g)}}}
+  /* board */
+  const bd=X.board,bw=bd.x1-bd.x0,bdp=bd.z1-bd.z0;const board=new THREE.Mesh(new THREE.BoxGeometry(bw,6,bdp),s.snow||s.dust?mat.board:mat.cake);board.position.set((bd.x0+bd.x1)/2,-3.1,(bd.z0+bd.z1)/2);board.receiveShadow=true;root.add(board);
+  const Pa=X.path;
+  if(Pa){const k=Pa.kind;seed=3;
+    if(k==='stones')for(let z=Pa.z0+7,i=0;z<Pa.z1-3;z+=14,i++){const o=new THREE.Mesh(new THREE.CylinderGeometry(6.5,7,2.4,16),cm('#5b3a22',{roughness:.4}));o.position.set(i%2?4:-4,1,z);o.castShadow=true;root.add(o)}
+    if(k==='candy')for(let z=Pa.z0+4;z<Pa.z1-2;z+=7)for(let x=-12;x<=12;x+=6){const o=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,1.8,10),cm(pal.c[Math.floor(rnd()*pal.c.length)],{roughness:.3}));o.position.set(x+(rnd()-.5)*1.6,.7,z+(rnd()-.5)*1.6);root.add(o)}
+    if(k==='slabs')for(let i=0;i<(Pa.n||0);i++){const g=ext(GB.roundRect(24,18,5),[],t);const o=new THREE.Mesh(g,[mat.ginger,mat.edge]);o.rotation.x=-Math.PI/2;o.position.set((i%2?3:-3)-12,0,Pa.z0+4+i*22+18);o.castShadow=true;o.receiveShadow=true;root.add(o)}
+    if(k==='gravel'){const o=new THREE.Mesh(new THREE.BoxGeometry(30,1.4,Pa.len),std({map:tex((g,z)=>speck(g,z,'#d9b77e',['#a07a44','#ecd3a0','#b8935a'],1600),30,30)}));o.position.set(0,.5,(Pa.z0+Pa.z1)/2);o.receiveShadow=true;root.add(o)}
+    if(s.edging)for(let z=Pa.z0+8;z<Pa.z1-2;z+=22)for(const x of[-19,19]){rod(V(x,0,z),V(x,20,z),1.7,stripes);const hk=new THREE.Mesh(new THREE.TorusGeometry(3.4,1.7,6,12,Math.PI),stripes);hk.position.set(x+(x<0?3.4:-3.4),20,z);root.add(hk)}}
+  for(const[x,z]of X.cones||[]){const c=new THREE.Mesh(new THREE.ConeGeometry(22,62,24),cm(pal.tree,{roughness:.7}));c.position.set(x,31,z);c.castShadow=true;root.add(c);const tip=new THREE.Mesh(new THREE.ConeGeometry(7,14,16),mat.icing);tip.position.set(x,55.5,z);root.add(tip);
+    for(let i=0;i<9;i++){const h=8+i*5.2,a=i*2.3,rr=22*(1-h/62)+1;const b=new THREE.Mesh(new THREE.SphereGeometry(2.2,8,6),cm(pal.c[i%pal.c.length]));b.position.set(x+rr*Math.cos(a),h,z+rr*Math.sin(a));root.add(b)}}
+  for(const[x,z]of X.snowmen||[]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=x<0?.35:-.35;root.add(g);[[12,0],[11,13],[10,26]].forEach(([r,y])=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,12.5,24),mat.icing);o.position.y=y+6.25;o.castShadow=true;g.add(o)});
+    const nose=new THREE.Mesh(new THREE.ConeGeometry(1.4,6,8),cm('#f77f00'));nose.rotation.x=Math.PI/2;nose.position.set(0,32,12);g.add(nose);for(const ex of[-3.5,3.5]){const e2=new THREE.Mesh(new THREE.SphereGeometry(1.1,6,5),cm('#2a1a10'));e2.position.set(ex,35,9.7);g.add(e2)}
+    for(const by of[17,21,10])for(const _ of[0]){const bt=new THREE.Mesh(new THREE.SphereGeometry(1.1,6,5),cm('#2a1a10'));bt.position.set(0,by,11.2);g.add(bt)}
+    const sc=new THREE.Mesh(new THREE.TorusGeometry(10.4,1.6,8,24),cm(pal.c[0]==='#ffffff'?'#d7263d':pal.c[0]));sc.rotation.x=Math.PI/2;sc.position.y=25.5;g.add(sc);
+    for(const sx of[-1,1]){const a=V(sx*10,20,0),b2=V(sx*24,30,0);const l=a.distanceTo(b2);const arm=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,l,6),cm('#8a5a2b'));arm.position.copy(a).add(b2).multiplyScalar(.5);arm.quaternion.setFromUnitVectors(V(0,1,0),b2.clone().sub(a).normalize());g.add(arm)}}
+  if(EX<.02&&s.clights){let i=0;const ball=(p)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(2.5,10,8),cm(pal.c[i++%pal.c.length],{roughness:.25,emissive:new THREE.Color(lightsOn?pal.c[(i-1)%pal.c.length]:'#000'),emissiveIntensity:lightsOn?.8:0}));o.position.copy(p);root.add(o)};
+    const bs=d.st==='leanto'?[X.roofB[0]]:X.roofB;for(const b of bs){if(d.st==='aframe'){for(let y=8;y<X.roofS-6;y+=9)ball(tf(b,b.x[2]<0?0:d.R,y,t+2.5))}else for(let x=5;x<d.R-3;x+=9)ball(tf(b,x,1.5,t+2.5))}}
+  if(EX<.02&&s.dust){const pos=[];seed=17;for(const b of X.roofB){const n=Math.round(d.R*X.roofS/22);for(let i=0;i<n;i++){const p=tf(b,rnd()*d.R,rnd()*X.roofS,t+.7);pos.push(p.x,p.y,p.z)}}
+    const bd2=X.board;for(let i=0;i<(bd2.x1-bd2.x0)*(bd2.z1-bd2.z0)/40;i++)pos.push(bd2.x0+rnd()*(bd2.x1-bd2.x0),.6,bd2.z0+rnd()*(bd2.z1-bd2.z0));
+    for(const[x,z]of X.cones||[])for(let i=0;i<120;i++){const h=rnd()*58,a=rnd()*7,rr=22*(1-h/62)+.6;pos.push(x+rr*Math.cos(a),h,z+rr*Math.sin(a))}
+    const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));root.add(new THREE.Points(gg,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:true})))}
+  glow.position.set(0,Math.max(20,d.H*.45),0);glow.intensity=lightsOn?1.7:0;hemi.intensity=lightsOn?.42:.75;sun.intensity=lightsOn?.3:.85;stage.classList.toggle('night',lightsOn);
+  if(!view.init){setView('iso');view.init=true}need=true}
+/* camera */
+const view={az:.65,el:.38,dist:600,tgt:V(0,60,0),init:false};
+function setView(k){const m=Math.max(dims.W,dims.D,dims.peak);const a={iso:[.65,.38],front:[0,.12],side:[Math.PI/2,.12],top:[.0001,1.45]}[k];view.az=a[0];view.el=a[1];view.dist=m*3.4+120;view.tgt.set(0,dims.peak*.42,0);need=true}
+let need=true,spin=false,drag=null;const ptr=new Map();
+function frame(){requestAnimationFrame(frame);if(spin&&!drag){view.az+=.004;need=true}if(!need)return;need=false;const w=stage.clientWidth,h=stage.clientHeight;
+  if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.round(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const{az,el,dist,tgt}=view;cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);renderer.render(scene,cam)}
+const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);drag=true});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId);if(ptr.size===1){view.az-=(e.clientX-p[0])*.008;view.el=Math.min(1.5,Math.max(.03,view.el+(e.clientY-p[1])*.006))}else{const o=[...ptr.entries()].find(([k])=>k!==e.pointerId)[1];const d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);if(d1>0)view.dist=Math.min(3000,Math.max(120,view.dist*d0/d1))}ptr.set(e.pointerId,[e.clientX,e.clientY]);need=true});
+const up=e=>{ptr.delete(e.pointerId);if(!ptr.size)drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();view.dist=Math.min(3000,Math.max(120,view.dist*(1+e.deltaY*.0012)));need=true},{passive:false});
+new ResizeObserver(()=>{need=true}).observe(stage);
+stage.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+const sp=document.getElementById('spin');sp.addEventListener('click',()=>{spin=!spin;sp.setAttribute('aria-pressed',spin)});
+const li=document.getElementById('lights');li.addEventListener('click',()=>{lightsOn=!lightsOn;li.setAttribute('aria-pressed',lightsOn);last&&draw(...last)});
+document.getElementById('explode').addEventListener('input',e=>{EX=+e.target.value;e.target.style.setProperty('--v',EX*100+'%');last&&draw(...last)});
+const rad=d=>d*Math.PI/180;
+GB.on3d=(Md,s)=>draw(Md,s);GB.snap=()=>{need=false;scene.background=new THREE.Color(0x22355f);const{az,el,dist,tgt}=view;cam.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),tgt.y+dist*Math.sin(el),tgt.z+dist*Math.cos(el)*Math.cos(az));cam.lookAt(tgt);renderer.render(scene,cam);const u=renderer.domElement.toDataURL('image/jpeg',.88);scene.background=null;need=true;return u};
+draw(GB.M,GB.S);frame();
+}
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const GB=window.GB;let dl=null;
+(async()=>{try{dl=await(window.claude&&window.claude.use?window.claude.use('downloads'):null)}catch(e){dl=null}})();
+const clean=s=>String(s).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/≈/g,'about ').replace(/→/g,'->');
+function templates(doc,first){const P=GB.PAGES,S=GB.S;P.forEach((pg,i)=>{if(!first||i)doc.addPage();doc.setTextColor(20);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Liam’s gingerbread house · cutting templates',12,12);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text(`Page ${i+1} of ${P.length}`,198,12,{align:'right'});doc.setFontSize(8);doc.setTextColor(90);doc.text(clean(`Cut on solid lines · shaded = cut out · dough ${S.t} mm · print at 100% / Actual size`),12,17);
+  for(const it of pg.items){const poly=(pts,style)=>{const q=GB.itemPoly(it,pts),d=[];for(let k=1;k<q.length;k++)d.push([q[k][0]-q[k-1][0],q[k][1]-q[k-1][1]]);doc.lines(d,q[0][0],q[0][1],[1,1],style,true)};
+    doc.setDrawColor(10);doc.setLineWidth(.4);doc.setFillColor(253,246,238);poly(it.p.pts,'FD');doc.setFillColor(215,215,215);doc.setLineWidth(.35);for(const h of it.p.holes)poly(h,'FD');
+    const cx=12+it.x+it.bw/2,y=22+it.y+it.h,[a,b]=GB.label(it.p);doc.setTextColor(15);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.text(clean(a),cx,y+3.6,{align:'center'});doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(70);doc.text(clean(b),cx,y+7.4,{align:'center'})}
+  doc.setDrawColor(10);doc.setLineWidth(.4);doc.line(12,287,62,287);doc.line(12,285,12,289);doc.line(62,285,62,289);for(let k=1;k<5;k++)doc.line(12+k*10,286,12+k*10,288);doc.setFontSize(7.5);doc.setTextColor(70);doc.text('This bar must measure exactly 5 cm. If not, print again at 100% / Actual size.',66,288.2)})}
+function kitPages(doc){const S=GB.S,M=GB.M,K=GB.K;let y=16;const L=14,Wd=182;
+  const need=h=>{if(y+h>285){doc.addPage();y=16}};
+  const h1=t=>{need(12);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(120,62,20);doc.text(clean(t),L,y+4);y+=11};
+  const h2=t=>{need(10);doc.setFont('helvetica','bold');doc.setFontSize(12.5);doc.setTextColor(120,62,20);doc.text(clean(t),L,y+3);y+=7};
+  const p=(t,o={})=>{doc.setFont('helvetica',o.b?'bold':'normal');doc.setFontSize(o.s||9.5);doc.setTextColor(o.c||30);const ls=doc.splitTextToSize(clean(t),o.w||Wd-(o.x||0));need(ls.length*4.3);doc.text(ls,L+(o.x||0),y+3);y+=ls.length*4.3+(o.gap||1.2)};
+  h1('Your gingerbread house, by Liam’s designer');
+  let img=null;try{img=GB.snap&&GB.snap()}catch(e){}
+  const style={cottage:'Cottage',aframe:'A-frame cabin',leanto:'Lean-to cabin'}[S.style];
+  if(img){doc.addImage(img,'JPEG',L+96,y-2,86,60);}
+  const sx=img?92:Wd;
+  p(`${style}, ${Math.round(S.W)} × ${Math.round(S.D)} mm footprint, about ${Math.round(M.X.dims.peak+S.t)} mm tall.`,{w:sx});
+  p(`${M.count} pieces to cut from ${GB.frac(K.b)} batch${K.b>1?'es':''} of dough (${S.t} mm thick), on ${GB.PAGES.length} A4 template page${GB.PAGES.length>1?'s':''}.`,{w:sx});
+  p(`Bake at 180 °C top and bottom heat (160 °C fan), ${K.bt} minutes. About ${K.trays} baking tray${K.trays>1?'s':''}.`,{w:sx});
+  p(`Board: at least ${K.bw} × ${K.bd} cm.`,{w:sx,gap:3});
+  if(M.warn.length){for(const w of M.warn)p('Note: '+w,{w:sx,c:[160,20,40]})}
+  if(img&&y<78)y=78;
+  h2('Cutting list');
+  for(const pc of M.P){const b=GB.bbox(pc.pts);need(5);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(30);doc.text(clean(pc.name),L,y+3);doc.text(`× ${pc.qty}`,L+70,y+3,{align:'right'});doc.text(`${Math.round(b.w)} × ${Math.round(b.h)} mm`,L+100,y+3,{align:'right'});doc.setTextColor(110);doc.text(clean(pc.note||''),L+106,y+3);y+=4.8}
+  y+=3;
+  const tab=(rows)=>{for(const r of rows){const ls=doc.splitTextToSize(clean(`${r[1]}${r[2]?' ('+r[2]+')':''}`),Wd-38);need(ls.length*4.3+1);doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(30);doc.text(clean(r[0]),L+30,y+3,{align:'right'});doc.setFont('helvetica','normal');doc.text(ls,L+36,y+3);y+=ls.length*4.3+1}};
+  h2(`Gingerbread dough (${GB.frac(K.b)} batch${K.b>1?'es':''})`);tab(K.dough);p('Warm butter, sugar and syrup until the sugar melts; cool 5 min. Mix flour, spice, soda and salt, add the warm mix and egg, knead smooth. Wrap and chill at least 1 hour.',{gap:3});
+  h2(`Royal icing (${GB.frac(K.ib)} batch${K.ib>1?'es':''})`);tab(K.icing);p('Beat egg white and lemon juice until frothy, add the icing sugar a spoon at a time, then beat 5 minutes. Stiff like toothpaste for building; add drops of water for decorating. Keep covered with a damp towel.',{gap:3});
+  doc.addPage();y=16;h1('Shopping list');
+  for(const[g,rows]of K.shop){h2(g);for(const r of rows){const ls=doc.splitTextToSize(clean(`${r[0]}  ${r[1]}${r[2]?'  -  '+r[2]:''}`),Wd-8);need(ls.length*4.3+1);doc.setDrawColor(80);doc.setLineWidth(.3);doc.rect(L,y+.4,3.2,3.2);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(30);doc.text(ls,L+6,y+3);y+=ls.length*4.3+1.2}y+=2}
+  doc.addPage();y=16;h1('Plan, day by day');
+  for(const[d,list]of GB.steps(S,M,K)){h2(d);list.forEach(([a,b],i)=>{doc.setFontSize(9.5);need((doc.splitTextToSize(clean(b),Wd-4).length+1)*4.3+3);p(`${i+1}. ${a}`,{b:true,gap:.2});p(b,{x:4,gap:2.2})});y+=2}}
+async function out(full){if(!window.jspdf){GB.toast('The PDF library is still loading. Try again in a moment.');return}
+  GB.toast('Building PDF…');const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  if(full){kitPages(doc);templates(doc,false)}else templates(doc,true);
+  const blob=doc.output('blob'),name=full?'Liams gingerbread house kit.pdf':'Liams gingerbread house templates.pdf';
+  if(dl){try{await dl.save({filename:name,data:blob});GB.toast('Saved. Print at 100% / Actual size.')}catch(e){GB.toast(e&&e.code==='declined'?'Download cancelled.':'This view can’t save files. Open the page in a browser to download.')}}
+  else if(window.self!==window.top){GB.toast('Downloads aren’t available in this view. Ask Liam for the standalone version of the designer.')}
+  else{try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();GB.toast('Downloaded. Print at 100% / Actual size.')}catch(e){GB.toast('Download blocked here. Open the page in a browser.')}}}
+document.getElementById('pdfAll').addEventListener('click',()=>out(true));
+document.getElementById('pdfTpl').addEventListener('click',()=>out(false));
+document.getElementById('pdfTpl2').addEventListener('click',()=>out(false));
+}
+</script>
+</body>
+</html>
